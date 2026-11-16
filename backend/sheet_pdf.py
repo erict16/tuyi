@@ -152,6 +152,75 @@ def sheet_frames(doc) -> list[tuple[float, float, float, float]]:
     return best
 
 
+def _clusters(items, axis: int, gap: float):
+    """Split (box, entity) items into runs along one axis wherever empty space
+    wider than ``gap`` separates them."""
+    lo, hi = (0, 2) if axis == 0 else (1, 3)
+    ordered = sorted(items, key=lambda item: item[0][lo])
+    runs, current, reach = [], [], None
+    for item in ordered:
+        if current and item[0][lo] > reach + gap:
+            runs.append(current)
+            current, reach = [], None
+        current.append(item)
+        reach = item[0][hi] if reach is None else max(reach, item[0][hi])
+    if current:
+        runs.append(current)
+    return runs
+
+
+def _blank_text(entity) -> bool:
+    try:
+        kind = entity.dxftype()
+        if kind == "MTEXT":
+            return not entity.plain_text().strip()
+        if kind in {"TEXT", "ATTRIB"}:
+            return not str(entity.dxf.get("text", "") or "").strip()
+    except Exception:
+        return False
+    return False
+
+
+def plot_extents(layout) -> tuple[float, float, float, float] | None:
+    """Extents of the drawing itself, without a few stray objects far away.
+
+    A forgotten hatch or empty block 90 m from the sheet made the page fit
+    both, so the real drawing printed as a dot. Groups that hold under 2% of
+    the objects and are separated from the rest by a wide empty gap are left
+    off the page; anything bigger is kept, so separate views still print.
+    Blank text prints nothing, so it never widens the page (the SHM-KX
+    diagram has 52 one-space TEXTs 52 m away).
+    """
+    cache = bbox.Cache()
+    items = []
+    for entity in layout:
+        if _blank_text(entity):
+            continue
+        try:
+            ext = bbox.extents([entity], fast=True, cache=cache)
+        except Exception:
+            continue
+        if ext.has_data:
+            items.append(((float(ext.extmin.x), float(ext.extmin.y),
+                           float(ext.extmax.x), float(ext.extmax.y)), entity))
+    if not items:
+        return None
+    total = len(items)
+    for _ in range(2):
+        for axis in (0, 1):
+            centres = sorted((box[axis] + box[axis + 2]) / 2 for box, _ in items)
+            spread = centres[int(len(centres) * 0.95) - 1 if len(centres) > 1 else 0] - centres[int(len(centres) * 0.05)]
+            gap = max(spread * 0.5, 1e-6)
+            runs = _clusters(items, axis, gap)
+            if len(runs) < 2:
+                continue
+            kept = [item for run in runs if len(run) >= total * 0.02 for item in run]
+            if kept:
+                items = kept
+    return (min(box[0] for box, _ in items), min(box[1] for box, _ in items),
+            max(box[2] for box, _ in items), max(box[3] for box, _ in items))
+
+
 def _overlaps(box, other, pad: float) -> bool:
     return not (
         box[2] < other[0] - pad
