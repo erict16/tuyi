@@ -1,24 +1,28 @@
 <h4 align="right"><a href="README.md">中文</a> · <a href="README.en.md">English</a> · <a href="README.ja.md">日本語</a> · <b>한국어</b> · <a href="README.es.md">Español</a></h4>
 
 <p align="center">
-  <a href="https://erict16.github.io/tuyi/en.html"><img src="landing/shots/og.png" width="900" alt="图译 Tuyi: DWG / DXF 도면의 중국어를 영어로 번역"></a>
+  <a href="https://erict16.github.io/tuyi/en.html"><img src="landing/shots/og.png" width="900" alt="Tuyi (DWG/DXF File Translator): 글자가 영어로 바뀐 평면도"></a>
 </p>
 
 <h1 align="center">图译 Tuyi</h1>
-<h3 align="center">DWG / DXF 도면의 중국어를 영어로 번역합니다</h3>
+<h3 align="center">DWG/DXF File Translator: 도면의 글자를 어떤 언어로든</h3>
 
 <p align="center">
   <a href="https://github.com/erict16/tuyi/releases/latest"><img alt="GitHub release" src="https://img.shields.io/github/v/release/erict16/tuyi?style=flat-square"></a>
-  <img alt="Windows 10/11 x64" src="https://img.shields.io/badge/Windows-10%2F11%20x64-blue?style=flat-square">
-  <img alt="macOS" src="https://img.shields.io/badge/macOS-Apple%20Silicon-orange?style=flat-square">
+  <img alt="Windows 10/11 x64" src="https://img.shields.io/badge/Windows-10%2F11%20x64-0078d4?style=flat-square">
+  <img alt="macOS Apple Silicon" src="https://img.shields.io/badge/macOS-Apple%20Silicon-111111?style=flat-square">
+  <a href="LICENSE"><img alt="MIT" src="https://img.shields.io/badge/license-MIT-6e7781?style=flat-square"></a>
+  <a href="https://github.com/erict16/tuyi/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/erict16/tuyi?style=flat-square&color=ffb340"></a>
 </p>
 
 Tuyi는 DWG / DXF 도면을 열어 글자를 번역하고, 도면에 다시 써서 새 파일로 저장합니다. 원본 도면은 그대로이고 AutoCAD도 필요 없습니다. 표제란, 주석, 블록 속성, 치수, 표 안의 글자도 번역합니다.
 
-## 다운로드 (v0.1.12, 무료)
+중국어와 영어만이 아닙니다. 한국어, 일본어, 독일어, 프랑스어, 스페인어, 러시아어 등 36개 언어 사이에서 번역합니다. 무료 오픈 소스(MIT)입니다.
 
-- **Windows 10 / 11 (64비트)**: [Tuyi_v0.1.12_Setup.exe](https://github.com/erict16/tuyi/releases/download/v0.1.12/Tuyi_v0.1.12_Setup.exe)
-- **Mac (Apple 실리콘, M1~M4)**: [Tuyi_v0.1.12_macOS_arm64.dmg](https://github.com/erict16/tuyi/releases/download/v0.1.12/Tuyi_v0.1.12_macOS_arm64.dmg)
+## 다운로드 (v0.1.15, 무료)
+
+- **Windows 10 / 11 (64비트)**: [Tuyi_v0.1.15_Setup.exe](https://github.com/erict16/tuyi/releases/download/v0.1.15/Tuyi_v0.1.15_Setup.exe)
+- **Mac (Apple 실리콘, M1 이후)**: [Tuyi_v0.1.15_macOS_arm64.dmg](https://github.com/erict16/tuyi/releases/download/v0.1.15/Tuyi_v0.1.15_macOS_arm64.dmg)
 
 어떤 Mac인지 모르겠다면 Apple 메뉴의 "이 Mac에 관하여"에서 확인하세요. 새 버전은 [Releases](https://github.com/erict16/tuyi/releases/latest)에 올라옵니다.
 

@@ -1,471 +1,335 @@
 <!DOCTYPE html>
-<!-- Tuyi landing. Same Mac-window language as the app: #007aff, system type. -->
 <html lang="en">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="theme-color" content="#f5f7fb" />
-  <meta name="color-scheme" content="light" />
-  <title>图译 Tuyi: translate the text on DWG / DXF drawings</title>
-  <meta name="description" content="Tuyi translates the Chinese text on DWG / DXF drawings into English and saves it as a new file. The original stays as it is, and you do not need AutoCAD. Use it yourself or let an AI assistant like WorkBuddy, ChatGPT or Claude run it. Free for Windows and Mac." />
+  <meta name="theme-color" content="#060a13" />
+  <meta name="color-scheme" content="dark" />
+  <title>Tuyi: DWG/DXF File Translator. Free, open source, no AutoCAD</title>
+  <meta name="description" content="Tuyi, the DWG/DXF File Translator, translates the text on CAD drawings into any language and writes it back into a new file. The original stays as it is. No AutoCAD. Free and open source for Windows and Mac. AI assistants can run it for you." />
+  <meta name="keywords" content="DWG translator, DXF translator, translate DWG, translate CAD drawing, CAD translation software, AutoCAD translation, translate Chinese drawing to English, DWG file translator" />
   <meta name="author" content="Eric Tan" />
   <meta name="robots" content="index, follow" />
   <link rel="canonical" href="https://erict16.github.io/tuyi/en.html" />
   <link rel="alternate" hreflang="zh-Hans" href="https://erict16.github.io/tuyi/" />
   <link rel="alternate" hreflang="en" href="https://erict16.github.io/tuyi/en.html" />
   <link rel="alternate" hreflang="x-default" href="https://erict16.github.io/tuyi/en.html" />
-  <meta property="og:title" content="图译 Tuyi: translate the text on DWG / DXF drawings" />
-  <meta property="og:description" content="The translation goes back onto the drawing as a new file. The original stays as it is. No AutoCAD needed, and your AI assistant can run it for you." />
+  <meta property="og:title" content="Tuyi: DWG/DXF File Translator" />
+  <meta property="og:description" content="Translate the text on your drawings into any language and save a new file. The original stays as it is. No AutoCAD. Free and open source." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://erict16.github.io/tuyi/en.html" />
-  <meta property="og:site_name" content="图译 Tuyi" />
+  <meta property="og:site_name" content="Tuyi" />
   <meta property="og:locale" content="en_US" />
   <meta property="og:locale:alternate" content="zh_CN" />
   <meta property="og:image" content="https://erict16.github.io/tuyi/shots/og.png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="图译 Tuyi: translate the Chinese text on DWG / DXF drawings into English" />
-  <meta property="og:video" content="https://erict16.github.io/tuyi/shots/hero.mp4" />
-  <meta property="og:video:type" content="video/mp4" />
+  <meta property="og:image:alt" content="Tuyi: DWG/DXF File Translator" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="图译 Tuyi: translate the text on DWG / DXF drawings" />
-  <meta name="twitter:description" content="The translation goes back onto the drawing as a new file. The original stays as it is. No AutoCAD needed." />
+  <meta name="twitter:title" content="Tuyi: DWG/DXF File Translator" />
+  <meta name="twitter:description" content="Translate the text on your drawings into any language and save a new file. No AutoCAD." />
   <meta name="twitter:image" content="https://erict16.github.io/tuyi/shots/og.png" />
   <link rel="icon" href="shots/mark.png" type="image/png" />
   <link rel="apple-touch-icon" href="shots/apple-touch-icon.png" />
-  <link rel="preconnect" href="https://cdn.tailwindcss.com" />
   <link rel="preconnect" href="https://api.github.com" />
-  <link rel="preload" as="image" href="shots/hero-poster.jpg" />
+  <link rel="stylesheet" href="assets/site.css" />
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
     "@graph": [
       {
         "@type": "SoftwareApplication",
-        "name": "图译 Tuyi",
+        "name": "Tuyi: DWG/DXF File Translator",
         "alternateName": ["Tuyi", "图译"],
         "url": "https://erict16.github.io/tuyi/en.html",
         "image": "https://erict16.github.io/tuyi/shots/og.png",
-        "screenshot": "https://erict16.github.io/tuyi/shots/home.png",
-        "description": "Translates the Chinese text on DWG / DXF drawings into English and saves a new file. The original stays as it is. No AutoCAD needed. An AI assistant can run it for you.",
+        "screenshot": "https://erict16.github.io/tuyi/shots/app-home.webp",
+        "description": "Translates the text on DWG and DXF drawings into any language and writes it back into a new file. The original stays as it is. No AutoCAD. AI assistants can run it.",
         "applicationCategory": "DesignApplication",
         "operatingSystem": "Windows 10, Windows 11, macOS",
         "license": "https://github.com/erict16/tuyi/blob/main/LICENSE",
         "downloadUrl": "https://github.com/erict16/tuyi/releases/latest",
-        "softwareVersion": "0.1.12",
+        "softwareVersion": "0.1.15",
+        "isAccessibleForFree": true,
         "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
         "author": { "@type": "Person", "name": "Eric Tan", "url": "https://github.com/erict16" }
       },
       {
-        "@type": "VideoObject",
-        "name": "Tuyi: add floor_plan.dxf, translate, save the English copy",
-        "description": "Real recording of the desktop app: add a DXF, 6 lines match the glossary, a new English file is written.",
-        "thumbnailUrl": "https://erict16.github.io/tuyi/shots/hero-poster.jpg",
-        "contentUrl": "https://erict16.github.io/tuyi/shots/hero.mp4",
-        "uploadDate": "2026-10-03",
-        "duration": "PT9S"
-      },
-      {
-        "@type": "WebSite",
-        "name": "图译 Tuyi",
-        "url": "https://erict16.github.io/tuyi/",
-        "inLanguage": ["zh-Hans", "en"]
+        "@type": "FAQPage",
+        "mainEntity": [
+          { "@type": "Question", "name": "How do I translate a DWG drawing from Chinese to English?", "acceptedAnswer": { "@type": "Answer", "text": "Download Tuyi, drop the drawing into the window and click Translate. The new file goes to your Downloads folder and the original is not changed. For DWG, also install the free ODA File Converter." } },
+          { "@type": "Question", "name": "Do I need AutoCAD?", "acceptedAnswer": { "@type": "Answer", "text": "No. Tuyi reads and writes DXF itself. DWG goes through the free ODA File Converter." } },
+          { "@type": "Question", "name": "Which languages does it translate?", "acceptedAnswer": { "@type": "Answer", "text": "36 languages, in any direction, including Chinese, English, Japanese, Korean, German, French, Spanish, Russian, Vietnamese and Thai. The desktop app lists the 10 most used; the command line takes all 36." } },
+          { "@type": "Question", "name": "Is it free?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. Tuyi is free and MIT licensed. Glossary terms are used offline; other lines go to your own DeepL, Azure, OpenAI-compatible service, or Ollama on your computer." } },
+          { "@type": "Question", "name": "Are my drawings uploaded?", "acceptedAnswer": { "@type": "Answer", "text": "No. Only the lines that need machine translation go to the service you chose. With Ollama nothing leaves your computer. Tuyi has no account and collects no data." } }
+        ]
       }
     ]
   }
   </script>
-  <script>
-    const FALLBACK = {
-      win: "https://github.com/erict16/tuyi/releases/download/v0.1.12/Tuyi_v0.1.12_Setup.exe",
-      macArm: "https://github.com/erict16/tuyi/releases/download/v0.1.12/Tuyi_v0.1.12_macOS_arm64.dmg",
-      macIntel: "",
-    };
-    window.DL = { ...FALLBACK };
-    window.DL_META = { version: "v0.1.12", winSize: "about 64 MB" };
-  </script>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          colors: {
-            accent: "#007aff",
-            ink: "#1d1d1f",
-            mist: "#eef1f6",
-            navy: "#0b1120",
-          },
-          fontFamily: {
-            sans: ["-apple-system", "SF Pro Text", "SF Pro Display", "Helvetica Neue", "PingFang SC", "system-ui", "sans-serif"],
-          },
-        },
-      },
-    };
-  </script>
-  <style>
-    html { color-scheme: light; scroll-behavior: smooth; }
-    .text-pretty { text-wrap: pretty; }
-    .text-balance { text-wrap: balance; }
-    .hero-bg {
-      background-color: #f5f7fb;
-      background-image: radial-gradient(ellipse 70% 55% at 50% 0%, rgba(0, 122, 255, 0.10), transparent 70%);
-    }
-    .win-bar i { width: 11px; height: 11px; border-radius: 50%; display: inline-block; box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.25); }
-    .copy-btn[data-copied="true"] .copy-a { display: none; }
-    .copy-btn:not([data-copied="true"]) .copy-b { display: none; }
-    .chip[aria-checked="true"] { background: #1d1d1f; color: #fff; }
-    .dl-card { display: flex; flex-direction: column; height: 100%; }
-    .dl-foot { margin-top: auto; padding-top: 1.25rem; }
-    .mac-hint { display: grid; align-items: start; }
-    .mac-hint > [data-mac-hint] { grid-area: 1 / 1; }
-    .mac-hint > [data-mac-hint]:not([data-active]) { visibility: hidden; }
-    #btn-mac { display: inline-grid; place-items: center; min-height: 3rem; }
-    #btn-mac > [data-mac-label] { grid-area: 1 / 1; }
-    #btn-mac > [data-mac-label]:not([data-active]) { visibility: hidden; }
-    .dl-card[data-current="true"] { box-shadow: 0 0 0 2px #007aff; }
-    .dl-link, .lift {
-      transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1), filter 160ms ease, box-shadow 160ms ease;
-    }
-    .dl-link:active, .lift:active { transform: scale(0.97); }
-    @media (hover: hover) and (pointer: fine) {
-      .dl-link:hover, .lift:hover { filter: brightness(1.04); }
-    }
-    @media (prefers-reduced-motion: reduce) {
-      html { scroll-behavior: auto; }
-      .dl-link, .lift { transition: none; }
-      .dl-link:active, .lift:active { transform: none; }
-    }
-  </style>
 </head>
-<body class="bg-white text-ink antialiased">
-  <a class="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-md focus:bg-white focus:px-3 focus:py-2 focus:text-ink focus:shadow" href="#download">Skip to download</a>
+<body>
+  <a class="skip" href="#download">Skip to download</a>
 
-  <header class="sticky top-0 z-30 border-b border-black/5 bg-white/85 backdrop-blur">
-    <div class="mx-auto flex h-14 max-w-5xl items-center justify-between px-4">
-      <a href="./" class="flex items-center gap-2 font-semibold" translate="no">
-        <img src="shots/mark.png" alt="" width="28" height="28" class="rounded-md" />
-        图译 Tuyi
+  <header class="nav">
+    <div class="wrap">
+      <a class="brand" href="en.html" translate="no">
+        <img src="shots/mark.png" alt="" width="28" height="28" />
+        Tuyi
       </a>
-      <div class="flex items-center gap-4">
-        <a href="./" lang="zh-Hans" class="text-sm text-slate-600 hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">中文</a>
-        <a href="#download" class="lift rounded-full bg-accent px-4 py-2 text-sm font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Download</a>
-      </div>
+      <nav class="nav-links" aria-label="Main">
+        <a class="hide-sm" href="#how">How it works</a>
+        <a class="hide-sm" href="#ai">AI assistants</a>
+        <a class="hide-sm" href="#faq">FAQ</a>
+        <a href="./" lang="zh-Hans">中文</a>
+        <a class="gh" href="https://github.com/erict16/tuyi" aria-label="GitHub">
+          <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8"/></svg>
+          <b data-stars></b>
+        </a>
+        <a class="btn primary small" href="#download">Download</a>
+      </nav>
     </div>
   </header>
 
-  <main>
-    <section class="hero-bg overflow-hidden">
-      <div class="mx-auto max-w-5xl px-4 pb-16 pt-14 text-center sm:pt-20">
-        <h1 class="text-lg font-semibold text-slate-500" translate="no">图译 Tuyi</h1>
-        <p class="mx-auto mt-2 max-w-3xl text-balance text-4xl font-semibold tracking-tight sm:text-5xl">Translate the Chinese on your DWG / DXF drawings into English</p>
-        <p class="mx-auto mt-4 max-w-xl text-pretty text-lg text-slate-600">The translation goes back onto the drawing as a new file. The original stays as it is, and you don't need AutoCAD.</p>
-
-        <div class="mt-8 flex flex-col items-center gap-3">
-          <a id="hero-dl" href="#download" class="lift inline-flex min-h-12 items-center justify-center rounded-full bg-accent px-7 py-3 text-base font-semibold text-white shadow-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy">Download Tuyi</a>
-          <p class="text-sm text-slate-500">Free. For Windows 10 / 11 (64-bit) and Mac. <a href="#download" class="font-medium text-accent underline-offset-2 hover:underline">Other versions</a></p>
+  <main id="main">
+    <section class="hero">
+      <div class="wrap">
+        <p class="eyebrow"><b>Free &amp; open source</b><span>DWG/DXF File Translator</span></p>
+        <h1>Your drawings,<br /><em>in any language</em></h1>
+        <p class="lead">Tuyi opens a DWG or DXF, translates the title block, notes, block attributes, dimensions and tables, and writes it all back into a new file. The original stays as it is. No AutoCAD.</p>
+        <div class="cta">
+          <a class="btn primary" href="#download" data-hero-dl>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg>
+            <span>Download Tuyi</span>
+          </a>
+          <a class="btn" href="https://github.com/erict16/tuyi">
+            <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8"/></svg>
+            Star on GitHub
+          </a>
         </div>
+        <p class="cta-note">Windows 10 / 11 · Mac with Apple silicon · v0.1.15</p>
 
-        <figure class="mx-auto mt-12 max-w-4xl">
-          <div class="overflow-hidden rounded-2xl bg-white shadow-2xl ring-1 ring-black/10">
-            <div class="win-bar flex h-9 items-center gap-2 border-b border-black/5 bg-[#f6f7f9] px-4" aria-hidden="true">
-              <i class="bg-[#ff5f57]"></i><i class="bg-[#febc2e]"></i><i class="bg-[#28c840]"></i>
-              <span class="flex-1 text-center text-xs font-medium text-slate-500">图译</span>
-              <span class="w-12"></span>
-            </div>
-            <video id="hero-video" class="block aspect-[16/10] w-full bg-[#f3f6fa]" width="1280" height="800" autoplay muted loop playsinline preload="auto" poster="shots/hero-poster.jpg" aria-label="Real recording: add floor_plan.dxf, click 快速翻译 (quick translate), save the English copy">
-              <source src="shots/hero.webm" type="video/webm" />
-              <source src="shots/hero.mp4" type="video/mp4" />
-              <img src="shots/hero-poster.jpg" alt="Tuyi finished floor_plan.dxf: 6 lines in English, saved as a new file" width="1280" height="800" />
-            </video>
+        <figure class="stage" data-stage>
+          <div class="stage-bar">
+            <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span class="file"><span class="prefix" data-prefix></span>floor_plan.dwg</span>
+            <span class="pair" aria-hidden="true"><span data-from>中文</span>→<b data-to>English</b></span>
           </div>
-          <figcaption class="mt-3 text-sm text-slate-500">Real recording. Add a drawing, click 快速翻译 (quick translate), and the English copy lands in Downloads.</figcaption>
+          <div class="sheet">
+            <svg class="plan" viewBox="0 0 960 560" role="img" aria-label="A floor plan. Tuyi rewrites its labels in English, Japanese, Korean, Spanish, French, German and Russian, one language after another."></svg>
+          </div>
         </figure>
-      </div>
-    </section>
-
-    <section id="ai" class="scroll-mt-16 bg-white py-20">
-      <div class="mx-auto max-w-3xl px-4 text-center">
-        <h2 class="text-balance text-3xl font-semibold tracking-tight">Let your AI assistant run Tuyi for you</h2>
-        <p class="mx-auto mt-4 max-w-2xl text-pretty text-lg text-slate-600">Using WorkBuddy, ChatGPT or Claude? They can run Tuyi for you, no clicking needed. Send it the sentence below and it will translate a whole folder of drawings.</p>
-        <ul class="mt-6 flex flex-wrap justify-center gap-2 text-sm font-semibold text-slate-700" aria-label="AI assistants">
-          <li class="rounded-full bg-mist px-3 py-1">WorkBuddy</li>
-          <li class="rounded-full bg-mist px-3 py-1">ChatGPT</li>
-          <li class="rounded-full bg-mist px-3 py-1">Claude</li>
-        </ul>
-        <div class="mx-auto mt-8 flex max-w-2xl flex-col gap-3 rounded-2xl bg-mist p-4 text-left ring-1 ring-black/5 sm:flex-row sm:items-center">
-          <p id="ai-prompt" class="flex-1 text-pretty text-[15px] leading-7 text-ink">Tuyi is installed on my computer. Please use it to translate the DWG / DXF drawings in my Drawings folder into English, save them as new files, and leave the originals alone.</p>
-          <button type="button" class="copy-btn lift shrink-0 self-end rounded-full bg-ink px-4 py-2 text-sm font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:self-auto" data-copy-target="ai-prompt">
-            <span class="copy-a">Copy</span><span class="copy-b">Copied</span>
-          </button>
+        <div class="langs" role="group" aria-label="Pick a language">
+          <button type="button" data-lang="zh" lang="zh-Hans" aria-pressed="true">中文</button>
+          <button type="button" data-lang="en" aria-pressed="false">English</button>
+          <button type="button" data-lang="ja" lang="ja" aria-pressed="false">日本語</button>
+          <button type="button" data-lang="ko" lang="ko" aria-pressed="false">한국어</button>
+          <button type="button" data-lang="es" lang="es" aria-pressed="false">Español</button>
+          <button type="button" data-lang="fr" lang="fr" aria-pressed="false">Français</button>
+          <button type="button" data-lang="de" lang="de" aria-pressed="false">Deutsch</button>
+          <button type="button" data-lang="ru" lang="ru" aria-pressed="false">Русский</button>
         </div>
-        <p class="mt-4 text-sm text-slate-500">The assistant has to be allowed to run programs on your computer. That usually means the desktop app, and it will ask you first.</p>
-        <p class="mt-2 text-sm"><a class="font-medium text-accent underline-offset-2 hover:underline" href="https://github.com/erict16/tuyi/blob/main/README.en.md#command-line-let-your-ai-assistant-translate-the-drawings">Notes for developers</a></p>
       </div>
     </section>
 
-    <section class="bg-mist py-20">
-      <div class="mx-auto max-w-5xl px-4">
-        <ul class="grid gap-5 md:grid-cols-3">
-          <li class="overflow-hidden rounded-2xl bg-white ring-1 ring-black/5">
-            <img src="shots/home.png" alt="One drawing done: 6 lines in English, saved as a new file" width="1280" height="800" loading="lazy" class="aspect-[16/10] w-full border-b border-black/5 object-cover object-left-top" />
-            <div class="p-6">
-              <h3 class="font-semibold">The original stays as it is</h3>
-              <p class="mt-1.5 text-slate-600">The translation is written into a new file. Title blocks, notes, block attributes, dimensions and tables all get translated.</p>
-            </div>
+    <section class="section tint">
+      <div class="wrap center">
+        <p class="kicker" data-reveal>Every text</p>
+        <h2 class="h2" data-reveal style="--d: 80ms">Nothing on the sheet is left behind.</h2>
+        <p class="sub" data-reveal style="--d: 160ms">36 languages, in any direction. Trade terms come from the glossary first, offline.</p>
+        <ul class="chips" data-reveal style="--d: 240ms">
+          <li>Text <code>TEXT</code></li>
+          <li>Multiline text <code>MTEXT</code></li>
+          <li>Block attributes <code>ATTRIB</code></li>
+          <li>Dimensions <code>DIMENSION</code></li>
+          <li>Tables <code>TABLE</code></li>
+          <li>Title blocks</li>
+          <li>File names</li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="how" class="section">
+      <div class="wrap center">
+        <p class="kicker" data-reveal>The real app</p>
+        <h2 class="h2" data-reveal style="--d: 80ms">Add a drawing, click once, get a new file.</h2>
+        <div class="window" data-reveal style="--d: 160ms">
+          <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i><span>Tuyi</span></div>
+          <img src="shots/app-home.webp" width="1600" height="1000" loading="lazy" alt="Tuyi v0.1.15 (Chinese interface): all 6 lines of floor_plan.dxf matched the glossary and the new file en_floor_plan.dxf is written" />
+        </div>
+        <ol class="steps">
+          <li class="step" data-reveal>
+            <h3>Add drawings</h3>
+            <p>Drop them on the window or click Add. DWG or DXF, several at once.</p>
           </li>
-          <li class="overflow-hidden rounded-2xl bg-white ring-1 ring-black/5">
-            <img src="shots/glossary.png" alt="Glossary page: built-in terms such as transformer, HV, LV winding" width="1280" height="800" loading="lazy" class="aspect-[16/10] w-full border-b border-black/5 object-cover object-left-top" />
-            <div class="p-6">
-              <h3 class="font-semibold">Trade terms come from a glossary</h3>
-              <p class="mt-1.5 text-slate-600">Common building, switchgear and transformer terms are built in and work offline. You can add your own.</p>
-            </div>
+          <li class="step" data-reveal style="--d: 90ms">
+            <h3>Click Translate</h3>
+            <p>The glossary goes first, your translation service does the rest. You can edit any line.</p>
           </li>
-          <li class="overflow-hidden rounded-2xl bg-white ring-1 ring-black/5">
-            <img src="shots/export.png" alt="Two drawings queued, ready for 一起译 (translate together)" width="1280" height="800" loading="lazy" class="aspect-[16/10] w-full border-b border-black/5 object-cover object-left-top" />
-            <div class="p-6">
-              <h3 class="font-semibold">Many drawings at once</h3>
-              <p class="mt-1.5 text-slate-600">Add several drawings, click 一起译 (translate together), and each one gets its own new file.</p>
-            </div>
+          <li class="step" data-reveal style="--d: 180ms">
+            <h3>Get the new file</h3>
+            <p>It goes to Downloads, with the language in front, like <code>en_</code>. The original is not changed.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="section tint">
+      <div class="wrap">
+        <div class="center">
+          <p class="kicker" data-reveal>Why Tuyi</p>
+          <h2 class="h2" data-reveal style="--d: 80ms">Made for drawings, not copy and paste.</h2>
+        </div>
+        <ul class="features">
+          <li class="feature wide" data-reveal>
+            <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg></span>
+            <h3>Any language, your translation service</h3>
+            <p>36 languages in any direction: Chinese, English, Japanese, Korean, German, French, Spanish, Russian, Vietnamese, Thai and more. Use DeepL, Azure, an OpenAI-compatible service such as DeepSeek, or Ollama on your own computer.</p>
+            <ul class="engines"><li>DeepL</li><li>Azure</li><li>OpenAI-compatible</li><li>Ollama, offline</li></ul>
+          </li>
+          <li class="feature wide" data-reveal style="--d: 90ms">
+            <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg></span>
+            <h3>The original stays as it is</h3>
+            <p>Translations go back in the same places, in a new file. A long title first uses the free space next to it, then shrinks a little to stay inside the frame.</p>
+          </li>
+          <li class="feature" data-reveal>
+            <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v16"/><path d="M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z"/></svg></span>
+            <h3>Glossary first</h3>
+            <p>Built-in building, electrical, switchgear and transformer terms. Add your own, or import a spreadsheet.</p>
+          </li>
+          <li class="feature" data-reveal style="--d: 90ms">
+            <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/></svg></span>
+            <h3>A whole batch</h3>
+            <p>Add many drawings and click Translate all. Each one gets its own new file.</p>
+          </li>
+          <li class="feature" data-reveal style="--d: 180ms">
+            <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg></span>
+            <h3>PDF in one click</h3>
+            <p>Black and white or colour, A4 or A3, portrait or landscape. One page per drawing frame.</p>
           </li>
         </ul>
-        <p class="mt-8 text-center text-slate-600">Free, no sign-up. Lines the glossary doesn't cover go to your own DeepL or Azure key.</p>
       </div>
     </section>
 
-    <section id="download" class="scroll-mt-16 bg-white py-20">
-      <div class="mx-auto max-w-4xl px-4">
-        <h2 class="text-center text-3xl font-semibold tracking-tight">Download</h2>
-        <p id="dl-ver" class="mt-2 text-center text-slate-600">v0.1.12, free</p>
-        <p id="dl-os" class="mt-1 hidden text-center text-sm font-medium text-accent"></p>
+    <section id="ai" class="section">
+      <div class="wrap ai">
+        <div>
+          <p class="kicker" data-reveal>Hand it to AI</p>
+          <h2 class="h2" data-reveal style="--d: 80ms">One sentence, and your AI assistant translates the whole folder.</h2>
+          <p class="sub" data-reveal style="--d: 160ms">Any assistant that can run programs on your computer can use Tuyi. The command line shows no dialogs, asks no questions, and exits when done.</p>
+          <div class="prompt" data-reveal style="--d: 240ms">
+            <p id="ai-prompt">Tuyi is installed on my computer. Use it to translate the DWG and DXF files in my "Drawings" folder into English. Save new files and do not change the originals.</p>
+            <button class="copy" type="button" data-copy="ai-prompt">Copy</button>
+          </div>
+          <ul class="agents" data-reveal style="--d: 300ms" aria-label="Assistants that can use it">
+            <li>WorkBuddy</li><li>ChatGPT</li><li>Claude</li><li>Claude Code</li><li>Cursor</li><li>Codex</li>
+          </ul>
+        </div>
+        <div class="term" data-reveal style="--d: 120ms" data-term='[["c","# no dialogs, no questions, exits when done"],["cmd","tuyi-cli translate drawings/floor_plan.dxf drawings/dims_tables.dxf --output-dir out --mode zh_to_en"],["ok","out/en_floor_plan_03h17_22-11-26.dxf"],["","extracted: 8"],["","translated: 8"],["ok","out/en_dims_tables_03h17_22-11-26.dxf"],["","extracted: 6"],["","translated: 6"],["c","# another language: --mode zh-Hans_to_ja"]]'>
+          <div class="term-bar" aria-hidden="true"><i></i><i></i><i></i></div>
+          <pre aria-label="Command line example"></pre>
+        </div>
+      </div>
+    </section>
 
-        <div class="mt-8 grid items-stretch gap-5 sm:grid-cols-2">
-          <article class="dl-card rounded-3xl bg-mist p-6 text-left" data-os="win">
-            <h3 class="text-xl font-semibold">Windows</h3>
-            <p class="mt-2 text-sm text-slate-600">Windows 10 or 11, 64-bit. Installer <span id="win-size">about 64 MB</span>.</p>
-            <div class="dl-foot">
-              <a id="btn-win" class="dl-link inline-flex min-h-12 w-full items-center justify-center rounded-2xl bg-accent px-5 py-3 text-base font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy" href="https://github.com/erict16/tuyi/releases/download/v0.1.12/Tuyi_v0.1.12_Setup.exe" rel="noopener">Download for Windows</a>
-              <p class="mt-3 text-xs leading-5 text-slate-500">The installer isn't signed yet, so Windows will stop it the first time. Click More info, then Run anyway.</p>
+    <section id="download" class="section tint">
+      <div class="wrap center">
+        <p class="kicker" data-reveal>Download</p>
+        <h2 class="h2" data-reveal style="--d: 80ms">Free, open source, ready to go.</h2>
+        <p class="sub" data-reveal style="--d: 160ms"><span data-ver>v0.1.15</span> · MIT license · no account</p>
+        <div class="dl">
+          <article class="dl-card" data-os="win" data-reveal>
+            <h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></svg>Windows</h3>
+            <p>Windows 10 or 11, 64-bit.</p>
+            <div class="btns">
+              <a class="btn primary" data-dl="win" href="https://github.com/erict16/tuyi/releases/download/v0.1.15/Tuyi_v0.1.15_Setup.exe">Installer · 68 MB</a>
+              <a class="btn" data-dl="zip" href="https://github.com/erict16/tuyi/releases/download/v0.1.15/Tuyi_v0.1.15_windows_x64.zip">Portable ZIP · 84 MB</a>
             </div>
+            <small>The installer is not signed yet, so Windows warns you the first time. Click More info, then Run anyway.</small>
           </article>
-
-          <article class="dl-card rounded-3xl bg-mist p-6 text-left" data-os="mac">
-            <h3 class="text-xl font-semibold">Mac</h3>
-            <p id="mac-hint" class="mac-hint mt-3 text-sm text-slate-600">
-              <span data-mac-hint="arm" data-active>Pick this for M1 to M4. Not sure? Check About This Mac in the Apple menu.</span>
-              <span data-mac-hint="intel" aria-hidden="true">This is an Intel Mac. Tuyi runs on Apple silicon Macs (M1 and later) only.</span>
-            </p>
-            <div class="dl-foot">
-              <a id="btn-mac" class="dl-link inline-grid min-h-12 w-full place-items-center rounded-2xl bg-accent px-5 py-3 text-center text-base font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy" href="https://github.com/erict16/tuyi/releases/download/v0.1.12/Tuyi_v0.1.12_macOS_arm64.dmg" rel="noopener" aria-label="Download for Mac (Apple silicon)">
-                <span data-mac-label="arm" data-active>Download for Mac (Apple silicon)</span>
-                <span data-mac-label="arm-missing" aria-hidden="true">The Apple silicon build isn't up yet</span>
-                <span data-mac-label="intel-missing" aria-hidden="true">Intel Macs aren't supported</span>
-              </a>
-              <p class="mt-3 text-xs leading-5 text-slate-500">Open the DMG and drag Tuyi into Applications. The first time, right-click the icon and choose Open.</p>
+          <article class="dl-card" data-os="mac" data-reveal style="--d: 90ms">
+            <h3><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 5a2 2 0 0 1 2 2v8.526a2 2 0 0 0 .212.897l1.068 2.127a1 1 0 0 1-.9 1.45H3.62a1 1 0 0 1-.9-1.45l1.068-2.127A2 2 0 0 0 4 15.526V7a2 2 0 0 1 2-2z"/><path d="M20.054 15.987H3.946"/></svg>Mac</h3>
+            <p>Apple silicon (M1 and later). Intel Macs are not supported.</p>
+            <div class="btns">
+              <a class="btn primary" data-dl="mac" href="https://github.com/erict16/tuyi/releases/download/v0.1.15/Tuyi_v0.1.15_macOS_arm64.dmg">Download DMG · 74 MB</a>
             </div>
+            <small>Open the DMG and drag Tuyi to Applications. The first time, right-click the icon and choose Open.</small>
           </article>
         </div>
+        <p class="dl-foot">DXF works right after install. For DWG, also install the free <a href="https://www.opendesign.com/guestfiles/oda_file_converter">ODA File Converter</a>. All versions are on <a href="https://github.com/erict16/tuyi/releases">Releases</a>.</p>
+      </div>
+    </section>
 
-        <p id="dl-msg" class="mt-5 hidden text-center text-sm font-semibold text-ink" role="status" aria-live="polite"></p>
-        <p class="mt-6 text-center text-sm text-slate-500">DXF works right after install. For DWG, also install the free <a class="font-medium text-accent underline-offset-2 hover:underline" href="https://www.opendesign.com/guestfiles/oda_file_converter">ODA File Converter</a>.</p>
+    <section id="faq" class="section">
+      <div class="wrap">
+        <div class="center">
+          <p class="kicker" data-reveal>FAQ</p>
+          <h2 class="h2" data-reveal style="--d: 80ms">Questions</h2>
+        </div>
+        <div class="faq" data-reveal style="--d: 160ms">
+          <details>
+            <summary>How do I translate a DWG drawing from Chinese to English?</summary>
+            <p>Download Tuyi, drop the drawing into the window and click Translate. The new file goes to your Downloads folder and the original is not changed. For DWG, also install the free ODA File Converter.</p>
+          </details>
+          <details>
+            <summary>Do I need AutoCAD?</summary>
+            <p>No. Tuyi reads and writes DXF itself. DWG goes through the free ODA File Converter.</p>
+          </details>
+          <details>
+            <summary>Which languages does it translate?</summary>
+            <p>36 languages, in any direction, including Chinese, English, Japanese, Korean, German, French, Spanish, Russian, Vietnamese and Thai. The desktop app lists the 10 most used; the command line takes all 36.</p>
+          </details>
+          <details>
+            <summary>Is it free?</summary>
+            <p>Yes. Tuyi is free and MIT licensed. Glossary terms are used offline; other lines go to your own DeepL, Azure, OpenAI-compatible service, or Ollama on your computer.</p>
+          </details>
+          <details>
+            <summary>Are my drawings uploaded?</summary>
+            <p>No. Only the lines that need machine translation go to the service you chose. With Ollama nothing leaves your computer. Tuyi has no account and collects no data.</p>
+          </details>
+          <details>
+            <summary>What if a line is wrong?</summary>
+            <p>Edit it in the table and write the new file again. Add the term to your glossary and Tuyi uses it next time.</p>
+          </details>
+          <details>
+            <summary>Does it run on an Intel Mac?</summary>
+            <p>No. The Mac version needs Apple silicon (M1 and later). To check, open About This Mac in the Apple menu.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <section class="closing">
+      <div class="wrap">
+        <h2 class="h2" data-reveal>Your next drawing, in any language.</h2>
+        <div class="cta" data-reveal style="--d: 100ms">
+          <a class="btn primary" href="#download">Download Tuyi</a>
+          <a class="btn" href="https://github.com/erict16/tuyi">View source</a>
+        </div>
       </div>
     </section>
   </main>
 
-  <footer class="border-t border-black/5 py-6">
-    <div class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 text-sm text-slate-500">
-      <span translate="no">图译 Tuyi · <a class="hover:text-ink" href="https://github.com/erict16/tuyi/blob/main/LICENSE">MIT license</a></span>
-      <div class="flex items-center gap-4">
-        <a href="https://github.com/erict16/tuyi/releases" class="hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">All releases</a>
-        <a href="https://github.com/erict16/tuyi/blob/main/README.en.md" class="hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">For developers</a>
-        <a href="https://github.com/erict16/tuyi" class="text-slate-500 hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" aria-label="GitHub">
-          <svg viewBox="0 0 16 16" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8"/></svg>
-        </a>
-      </div>
+  <footer class="footer">
+    <div class="wrap">
+      <span>Tuyi · <a href="https://github.com/erict16/tuyi/blob/main/LICENSE">MIT</a> · forked from <a href="https://github.com/etianwang/CAD_translator">etianwang/CAD_translator</a></span>
+      <nav aria-label="Footer">
+        <a href="https://github.com/erict16/tuyi/releases">All versions</a>
+        <a href="https://github.com/erict16/tuyi/blob/main/README.en.md">For developers</a>
+        <a href="https://github.com/erict16/tuyi/issues">Report a problem</a>
+        <a href="./" lang="zh-Hans">中文</a>
+      </nav>
     </div>
   </footer>
 
   <script>
-    const T = {
+    window.TUYI_TEXT = {
       copied: "Copied",
-      ver: (tag) => `${tag}, free`,
-      size: (mb) => `about ${mb} MB`,
-      win: "Download for Windows",
-      winMissing: "The Windows build isn't up yet",
       heroWin: "Download for Windows",
-      heroArm: "Download for Mac (Apple silicon)",
-      heroIntel: "Intel Macs aren't supported",
-      osWin: "You're on Windows. Use the one on the left.",
-      osMac: "You're on a Mac. Use the one on the right, and check the chip.",
+      heroMac: "Download for Mac",
+      heroIntel: "Intel Macs are not supported",
     };
-
-    const heroVideo = document.getElementById("hero-video");
-    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    function syncHeroMotion() {
-      if (!heroVideo) return;
-      if (reduceMotion.matches) {
-        heroVideo.removeAttribute("autoplay");
-        heroVideo.pause();
-      } else {
-        heroVideo.play().catch(() => {});
-      }
-    }
-    syncHeroMotion();
-    reduceMotion.addEventListener?.("change", syncHeroMotion);
-
-    document.querySelectorAll(".copy-btn").forEach((btn) => {
-      btn.addEventListener("click", async () => {
-        const target = document.getElementById(btn.dataset.copyTarget);
-        try {
-          await navigator.clipboard.writeText((target?.textContent || "").trim());
-          btn.dataset.copied = "true";
-          btn.setAttribute("aria-label", T.copied);
-          setTimeout(() => {
-            btn.dataset.copied = "false";
-            btn.removeAttribute("aria-label");
-          }, 1600);
-        } catch (_) {}
-      });
-    });
-
-    const msg = document.getElementById("dl-msg");
-    const btnMac = document.getElementById("btn-mac");
-    const btnWin = document.getElementById("btn-win");
-    const heroDl = document.getElementById("hero-dl");
-    const macHint = document.getElementById("mac-hint");
-
-    function setLink(el, url, label, missing) {
-      if (url) {
-        el.href = url;
-        el.removeAttribute("aria-disabled");
-        el.classList.remove("opacity-60");
-        el.textContent = label;
-      } else {
-        el.href = "#download";
-        el.setAttribute("aria-disabled", "true");
-        el.classList.add("opacity-60");
-        el.textContent = missing;
-      }
-    }
-
-    function showLayer(nodes, key, attr) {
-      nodes.forEach((el) => {
-        const on = el.getAttribute(attr) === key;
-        if (on) el.setAttribute("data-active", "");
-        else el.removeAttribute("data-active");
-        el.setAttribute("aria-hidden", on ? "false" : "true");
-      });
-    }
-
-    function applyMacChip(chip) {
-      document.querySelectorAll("[data-chip]").forEach((b) => {
-        b.setAttribute("aria-checked", b.dataset.chip === chip ? "true" : "false");
-      });
-      showLayer(macHint.querySelectorAll("[data-mac-hint]"), chip, "data-mac-hint");
-      const url = chip === "intel" ? window.DL.macIntel : window.DL.macArm;
-      const labelKey = url ? chip : `${chip}-missing`;
-      if (url) {
-        btnMac.href = url;
-        btnMac.removeAttribute("aria-disabled");
-        btnMac.classList.remove("opacity-60");
-      } else {
-        btnMac.href = "#download";
-        btnMac.setAttribute("aria-disabled", "true");
-        btnMac.classList.add("opacity-60");
-      }
-      showLayer(btnMac.querySelectorAll("[data-mac-label]"), labelKey, "data-mac-label");
-      const label = btnMac.querySelector(`[data-mac-label="${labelKey}"]`);
-      if (label) btnMac.setAttribute("aria-label", label.textContent.trim());
-    }
-
-    document.querySelectorAll("[data-chip]").forEach((b) => {
-      b.addEventListener("click", () => applyMacChip(b.dataset.chip));
-    });
-
-    function detectOs() {
-      const ua = navigator.userAgent;
-      if (/Windows/i.test(ua)) return "win";
-      if (/Mac OS X|Macintosh/i.test(ua) && !/iPhone|iPad|iPod/i.test(ua)) return "mac";
-      return "";
-    }
-
-    async function detectMacChip() {
-      try {
-        if (navigator.userAgentData?.getHighEntropyValues) {
-          const { architecture } = await navigator.userAgentData.getHighEntropyValues(["architecture"]);
-          if (/arm/i.test(architecture || "")) return "arm";
-          if (/x86|amd64/i.test(architecture || "")) return "intel";
-        }
-      } catch (_) {}
-      return "arm";
-    }
-
-    async function hydrateFromGithub() {
-      try {
-        const res = await fetch("https://api.github.com/repos/erict16/tuyi/releases/latest");
-        if (!res.ok) return;
-        const data = await res.json();
-        let win = "", macArm = "", winBytes = 0;
-        for (const asset of data.assets || []) {
-          const name = asset.name || "";
-          const url = asset.browser_download_url || "";
-          if (/Tuyi_v.+_Setup\.exe$/i.test(name)) {
-            win = url;
-            winBytes = asset.size || 0;
-          } else if (/macOS_arm64\.dmg$/i.test(name)) {
-            macArm = url;
-          }
-        }
-        if (win) window.DL.win = win;
-        if (macArm) window.DL.macArm = macArm;
-        if (data.tag_name) {
-          window.DL_META.version = data.tag_name;
-          document.getElementById("dl-ver").textContent = T.ver(data.tag_name);
-        }
-        if (winBytes) document.getElementById("win-size").textContent = T.size(Math.round(winBytes / 1024 / 1024));
-      } catch (_) {}
-    }
-
-    function highlightOs(os) {
-      document.querySelectorAll(".dl-card").forEach((card) => {
-        card.dataset.current = card.dataset.os === os ? "true" : "false";
-      });
-      const line = document.getElementById("dl-os");
-      if (os === "win") line.textContent = T.osWin;
-      else if (os === "mac") line.textContent = T.osMac;
-      line.classList.toggle("hidden", !os);
-    }
-
-    function setHero(os, chip) {
-      let url = "", label = "";
-      if (os === "win") [url, label] = [window.DL.win, T.heroWin];
-      if (os === "mac") [url, label] = chip === "intel" ? [window.DL.macIntel, T.heroIntel] : [window.DL.macArm, T.heroArm];
-      if (url || (os === "mac" && chip === "intel")) {
-        // Intel Mac: no package to offer, so point at the explanation instead.
-        heroDl.href = url || "#download";
-        heroDl.textContent = label;
-      }
-    }
-
-    (async () => {
-      await hydrateFromGithub();
-      setLink(btnWin, window.DL.win, T.win, T.winMissing);
-      const os = detectOs();
-      const chip = os === "mac" ? await detectMacChip() : "arm";
-      highlightOs(os);
-      applyMacChip(chip);
-      setHero(os, chip);
-    })();
-
-    document.querySelectorAll(".dl-link").forEach((el) => {
-      el.addEventListener("click", (event) => {
-        if (el.getAttribute("aria-disabled") === "true") {
-          event.preventDefault();
-          msg.textContent = el.getAttribute("aria-label") || el.textContent.trim();
-          msg.classList.remove("hidden");
-        } else {
-          msg.classList.add("hidden");
-        }
-      });
-    });
   </script>
+  <script src="assets/site.js" defer></script>
 </body>
 </html>

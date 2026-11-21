@@ -180,18 +180,18 @@ class PlatformCompatibilityTests(unittest.TestCase):
         self.assertIn("<h3>术语管理</h3>", readme)
         self.assertIn("<h3>深色</h3>", readme)
         self.assertIn("<h1 align=\"center\">图译 Tuyi</h1>", readme)
-        self.assertIn("<h3 align=\"center\">把 DWG / DXF 图纸上的中文译成英文</h3>", readme)
-        self.assertNotIn("开源", readme)
+        self.assertIn("DWG / DXF 图纸翻译软件", readme)
+        self.assertIn("任何语言", readme)
         root = Path(__file__).resolve().parents[1]
+        self.assertIn("DWG/DXF File Translator", (root / "README.en.md").read_text(encoding="utf-8"))
         for name in ("README.md", "README.en.md", "README.ja.md", "README.ko.md", "README.es.md"):
             text = (root / name).read_text(encoding="utf-8")
             self.assertTrue(text.split("<h1")[0].count('src="landing/shots/og.png"') == 1, name)
-            for who in ("WorkBuddy", "ChatGPT", "Claude", "_Setup.exe", "macOS_arm64.dmg"):
+            for who in ("WorkBuddy", "ChatGPT", "Claude", "_Setup.exe", "macOS_arm64.dmg", "v0.1.15"):
                 self.assertIn(who, text, f"{name}: {who}")
             # Apple silicon only since v0.1.13.
             self.assertNotIn("macOS_x86_64.dmg", text, name)
-            self.assertNotIn("open source", text.lower(), name)
-            self.assertNotIn("open-source", text.lower(), name)
+            self.assertNotIn("v0.1.12", text, name)
         self.assertIn("docs/screenshots/app-glossary.png", readme)
         self.assertIn("docs/screenshots/app-write.png", readme)
         self.assertIn("docs/screenshots/app-settings.png", readme)
@@ -249,47 +249,38 @@ class PlatformCompatibilityTests(unittest.TestCase):
         self.assertIn("requirements-macos.txt", ci)
 
     def test_landing_download_names_windows_and_mac_chips(self):
-        html = (Path(__file__).resolve().parents[1] / "landing" / "index.html").read_text(encoding="utf-8")
-        self.assertIn("Windows 10 或 11", html)
-        self.assertIn("64 位", html)
+        root = Path(__file__).resolve().parents[1]
+        html = (root / "landing" / "index.html").read_text(encoding="utf-8")
+        en = (root / "landing" / "en.html").read_text(encoding="utf-8")
+        script = (root / "landing" / "assets" / "site.js").read_text(encoding="utf-8")
+        self.assertIn("Windows 10 / 11，64 位", html)
         self.assertIn("Apple 芯片", html)
         self.assertIn("Intel Mac 不支持", html)
-        self.assertIn("macArm", html)
-        self.assertIn("macOS_arm64.dmg", html)
-        self.assertNotIn("macOS_x86_64.dmg", html)
-        self.assertNotIn('data-chip="intel"', html)
         self.assertIn("关于本机", html)
         self.assertIn("仍要运行", html)
-        self.assertIn("ODA File Converter", html)
+        self.assertIn("拖进「应用程序」", html)
         self.assertIn("跳到下载", html)
-        self.assertIn("拖进应用程序", html)
-        self.assertIn("shots/glossary.png", html)
-        self.assertIn('id="hero-dl"', html)
-        for name in ("WorkBuddy", "ChatGPT", "Claude"):
-            self.assertIn(name, html)
-        self.assertIn("README.md#", html)
-        self.assertIn("data-mac-hint", html)
-        self.assertIn("data-mac-label", html)
-        self.assertIn("grid-area: 1 / 1", html)
-        self.assertIn('rel="icon" href="shots/mark.png"', html)
-        self.assertIn('rel="apple-touch-icon" href="shots/apple-touch-icon.png"', html)
-        en = (Path(__file__).resolve().parents[1] / "landing" / "en.html").read_text(encoding="utf-8")
-        self.assertIn('rel="icon" href="shots/mark.png"', en)
-        self.assertIn('rel="apple-touch-icon" href="shots/apple-touch-icon.png"', en)
-        self.assertIn('id="hero-dl"', en)
         self.assertIn("Run anyway", en)
-        self.assertIn("README.en.md#", en)
-        self.assertIn("data-mac-hint", en)
-        self.assertIn("grid-area: 1 / 1", en)
-        import re
-
+        self.assertIn("About This Mac", en)
         for page in (html, en):
-            body = re.sub(r"<script.*?</script>|<style.*?</style>|<head>.*?</head>", "", page, flags=re.S)
-            visible = re.sub(r"<[^>]+>", " ", body)
-            for banned in ("<pre", "<code", "font-mono", "python -m tuyi", "tuyi-cli", "FAQ", "常见问题", "FAQPage"):
-                self.assertNotIn(banned, page, banned)
-            for word in ("CLI", "命令行", "command line", "Command line"):
-                self.assertNotIn(word, visible, word)
+            self.assertIn("ODA File Converter", page)
+            self.assertIn("DWG/DXF File Translator", page)
+            self.assertIn("data-hero-dl", page)
+            self.assertIn("data-stage", page)
+            self.assertIn('src="assets/site.js"', page)
+            self.assertIn('href="assets/site.css"', page)
+            self.assertIn("shots/app-home.webp", page)
+            self.assertIn('rel="icon" href="shots/mark.png"', page)
+            self.assertIn('rel="apple-touch-icon" href="shots/apple-touch-icon.png"', page)
+            for name in ("WorkBuddy", "ChatGPT", "Claude"):
+                self.assertIn(name, page)
+            for asset in ("Tuyi_v0.1.15_Setup.exe", "Tuyi_v0.1.15_windows_x64.zip", "Tuyi_v0.1.15_macOS_arm64.dmg"):
+                self.assertIn(asset, page)
+                self.assertIn(asset, script)
+            self.assertNotIn("macOS_x86_64.dmg", page)
+            self.assertNotIn("cdn.tailwindcss.com", page)
+        for name in ("app-home.webp", "og.png"):
+            self.assertTrue((root / "landing" / "shots" / name).is_file(), name)
         from PIL import Image
 
         for name in ("mark.png", "apple-touch-icon.png"):
