@@ -1,6 +1,6 @@
-# 图译 Tuyi
+# Tuyi (图译): DWG/DXF File Translator
 
-> Translate the text on DWG / DXF drawings and save a new file. No AutoCAD. Windows and Mac desktop app. An AI assistant that can run programs on the user's computer (WorkBuddy, ChatGPT or Claude desktop, Claude Code, Cursor, scripts) can run Tuyi hands-free with the commands below: no dialogs, no prompts.
+> Translate the text on DWG / DXF drawings into any of 36 languages and save a new file. No AutoCAD. Free and open source (MIT). Windows and Mac desktop app. An AI assistant that can run programs on the user's computer (WorkBuddy, ChatGPT or Claude desktop, Claude Code, Cursor, scripts) can run Tuyi hands-free with the commands below: no dialogs, no prompts.
 
 图译 opens a DWG or DXF, translates titles, notes, attributes, dimensions, and table text, then writes a new file. The original drawing is not modified.
 
@@ -24,4 +24,4 @@
 
 - DXF works after install. DWG needs ODA File Converter on the same machine; Tuyi does not bundle it.
 - Translation keys are yours (DeepL, Azure, Ollama, or an OpenAI-compatible endpoint), saved in the app's Settings. Built-in glossaries (zh ⇄ en, zh ⇄ fr) hit offline. Tuyi does not create accounts.
-- Default direction is Chinese to English.
+- Default direction is Chinese to English. Any pair of the 36 supported languages works with `--mode source_to_target` (for example `zh-Hans_to_ja`, `en_to_de`); the desktop app lists the 10 most used.

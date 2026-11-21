@@ -1,24 +1,28 @@
 <h4 align="right"><a href="README.md">中文</a> · <a href="README.en.md">English</a> · <a href="README.ja.md">日本語</a> · <a href="README.ko.md">한국어</a> · <b>Español</b></h4>
 
 <p align="center">
-  <a href="https://erict16.github.io/tuyi/en.html"><img src="landing/shots/og.png" width="900" alt="图译 Tuyi: traduce al inglés el chino de los planos DWG / DXF"></a>
+  <a href="https://erict16.github.io/tuyi/en.html"><img src="landing/shots/og.png" width="900" alt="Tuyi (DWG/DXF File Translator): un plano con sus textos ya en inglés"></a>
 </p>
 
 <h1 align="center">图译 Tuyi</h1>
-<h3 align="center">Traduce al inglés el chino de tus planos DWG / DXF</h3>
+<h3 align="center">DWG/DXF File Translator: el texto de tus planos, en cualquier idioma</h3>
 
 <p align="center">
   <a href="https://github.com/erict16/tuyi/releases/latest"><img alt="GitHub release" src="https://img.shields.io/github/v/release/erict16/tuyi?style=flat-square"></a>
-  <img alt="Windows 10/11 x64" src="https://img.shields.io/badge/Windows-10%2F11%20x64-blue?style=flat-square">
-  <img alt="macOS" src="https://img.shields.io/badge/macOS-Apple%20Silicon-orange?style=flat-square">
+  <img alt="Windows 10/11 x64" src="https://img.shields.io/badge/Windows-10%2F11%20x64-0078d4?style=flat-square">
+  <img alt="macOS Apple Silicon" src="https://img.shields.io/badge/macOS-Apple%20Silicon-111111?style=flat-square">
+  <a href="LICENSE"><img alt="MIT" src="https://img.shields.io/badge/license-MIT-6e7781?style=flat-square"></a>
+  <a href="https://github.com/erict16/tuyi/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/erict16/tuyi?style=flat-square&color=ffb340"></a>
 </p>
 
 Tuyi abre un plano DWG o DXF, traduce el texto, lo vuelve a escribir en el plano y guarda un archivo nuevo. El original no se toca y no hace falta AutoCAD. Traduce cajetines, notas, atributos de bloque, cotas y tablas.
 
-## Descarga (v0.1.12, gratis)
+No solo del chino al inglés: traduce entre 36 idiomas, como español, inglés, chino, japonés, alemán, francés y ruso. Es gratis y de código abierto (MIT).
 
-- **Windows 10 / 11 (64 bits):** [Tuyi_v0.1.12_Setup.exe](https://github.com/erict16/tuyi/releases/download/v0.1.12/Tuyi_v0.1.12_Setup.exe)
-- **Mac con Apple Silicon (M1 a M4):** [Tuyi_v0.1.12_macOS_arm64.dmg](https://github.com/erict16/tuyi/releases/download/v0.1.12/Tuyi_v0.1.12_macOS_arm64.dmg)
+## Descarga (v0.1.15, gratis)
+
+- **Windows 10 / 11 (64 bits):** [Tuyi_v0.1.15_Setup.exe](https://github.com/erict16/tuyi/releases/download/v0.1.15/Tuyi_v0.1.15_Setup.exe)
+- **Mac con Apple Silicon (M1 o posterior):** [Tuyi_v0.1.15_macOS_arm64.dmg](https://github.com/erict16/tuyi/releases/download/v0.1.15/Tuyi_v0.1.15_macOS_arm64.dmg)
 
 ¿No sabes qué Mac tienes? Míralo en Acerca de este Mac, en el menú Apple. Las versiones nuevas salen en [Releases](https://github.com/erict16/tuyi/releases/latest).
 
