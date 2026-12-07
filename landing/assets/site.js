@@ -386,9 +386,9 @@
 
   // ---------- downloads ----------
   const DL = {
-    win: 'https://github.com/erict16/tuyi/releases/download/v0.1.15/Tuyi_v0.1.15_Setup.exe',
-    zip: 'https://github.com/erict16/tuyi/releases/download/v0.1.15/Tuyi_v0.1.15_windows_x64.zip',
-    mac: 'https://github.com/erict16/tuyi/releases/download/v0.1.15/Tuyi_v0.1.15_macOS_arm64.dmg',
+    win: 'https://github.com/erict16/tuyi/releases/download/v0.2.0/Tuyi_v0.2.0_Setup.exe',
+    zip: 'https://github.com/erict16/tuyi/releases/download/v0.2.0/Tuyi_v0.2.0_windows_x64.zip',
+    mac: 'https://github.com/erict16/tuyi/releases/download/v0.2.0/Tuyi_v0.2.0_macOS_arm64.dmg',
   };
   const setHref = (key, url) =>
     document.querySelectorAll(`[data-dl="${key}"]`).forEach((a) => (a.href = url));

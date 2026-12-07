@@ -19,10 +19,10 @@ Tuyi abre un plano DWG o DXF, traduce el texto, lo vuelve a escribir en el plano
 
 No solo del chino al inglés: traduce entre 36 idiomas, como español, inglés, chino, japonés, alemán, francés y ruso. Es gratis y de código abierto (MIT).
 
-## Descarga (v0.1.15, gratis)
+## Descarga (v0.2.0, gratis)
 
-- **Windows 10 / 11 (64 bits):** [Tuyi_v0.1.15_Setup.exe](https://github.com/erict16/tuyi/releases/download/v0.1.15/Tuyi_v0.1.15_Setup.exe)
-- **Mac con Apple Silicon (M1 o posterior):** [Tuyi_v0.1.15_macOS_arm64.dmg](https://github.com/erict16/tuyi/releases/download/v0.1.15/Tuyi_v0.1.15_macOS_arm64.dmg)
+- **Windows 10 / 11 (64 bits):** [Tuyi_v0.2.0_Setup.exe](https://github.com/erict16/tuyi/releases/download/v0.2.0/Tuyi_v0.2.0_Setup.exe)
+- **Mac con Apple Silicon (M1 o posterior):** [Tuyi_v0.2.0_macOS_arm64.dmg](https://github.com/erict16/tuyi/releases/download/v0.2.0/Tuyi_v0.2.0_macOS_arm64.dmg)
 
 ¿No sabes qué Mac tienes? Míralo en Acerca de este Mac, en el menú Apple. Las versiones nuevas salen en [Releases](https://github.com/erict16/tuyi/releases/latest).
 
