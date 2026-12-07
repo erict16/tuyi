@@ -40,7 +40,11 @@ Tuyi (图译, "drawing translation") opens a DWG or DXF file, translates the tit
 | Windows, portable | [Tuyi_v0.1.15_windows_x64.zip](https://github.com/erict16/tuyi/releases/download/v0.1.15/Tuyi_v0.1.15_windows_x64.zip) | 84 MB |
 | Mac with Apple silicon (M1 and later) | [Tuyi_v0.1.15_macOS_arm64.dmg](https://github.com/erict16/tuyi/releases/download/v0.1.15/Tuyi_v0.1.15_macOS_arm64.dmg) | 74 MB |
 
-New versions appear on [Releases](https://github.com/erict16/tuyi/releases/latest), and Tuyi tells you when one is out. Intel Macs are not supported.
+New versions install from inside Tuyi in one click (Settings › Appearance and updates › Check for updates), no new download; they are also on [Releases](https://github.com/erict16/tuyi/releases/latest). Intel Macs are not supported.
+
+<p><img src="landing/shots/icon-blueprint.png" width="44" alt="Blueprint"> <img src="landing/shots/icon-cream.png" width="44" alt="Cream"> <img src="landing/shots/icon-bold.png" width="44" alt="Bold"> <img src="landing/shots/icon-folder.png" width="44" alt="Folder"></p>
+
+Four app icons: Blueprint (default), Cream, Bold and Folder. Pick one in Settings › Appearance and updates.
 
 The installers are not signed yet, so the system stops them the first time. That is expected. On Windows, click More info, then Run anyway. On Mac, open the DMG, drag Tuyi into Applications, and the first time right-click the icon and choose Open.
 

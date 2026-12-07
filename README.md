@@ -40,7 +40,11 @@
 | Windows 免安装版 | [Tuyi_v0.1.15_windows_x64.zip](https://github.com/erict16/tuyi/releases/download/v0.1.15/Tuyi_v0.1.15_windows_x64.zip) | 84 MB |
 | Mac（Apple 芯片，M1 及以后） | [Tuyi_v0.1.15_macOS_arm64.dmg](https://github.com/erict16/tuyi/releases/download/v0.1.15/Tuyi_v0.1.15_macOS_arm64.dmg) | 74 MB |
 
-以后的版本都在 [Releases](https://github.com/erict16/tuyi/releases/latest)，图译里也会提示更新。Intel Mac 不支持。
+以后的版本在图译里一点就装好（设置 › 外观和更新 › 检查更新），不用再下载；也可以去 [Releases](https://github.com/erict16/tuyi/releases/latest) 下。Intel Mac 不支持。
+
+<p><img src="landing/shots/icon-blueprint.png" width="44" alt="蓝图"> <img src="landing/shots/icon-cream.png" width="44" alt="米色"> <img src="landing/shots/icon-bold.png" width="44" alt="撞色"> <img src="landing/shots/icon-folder.png" width="44" alt="文件夹"></p>
+
+图标有四种：蓝图（默认）、米色、撞色、文件夹，在「设置 › 外观和更新」里换。
 
 安装包还没签名，第一次打开系统会拦，这是正常的。Windows 点「更多信息」，再点「仍要运行」。Mac 打开 DMG，把图译拖进应用程序，第一次打开时右键图标，选「打开」。
 
