@@ -1,4 +1,5 @@
 import { ArrowLeft, Sparkles } from "lucide-react";
+import { zoomOnDouble } from "../lib/native";
 
 export default function UpdateView({
   updateInfo,
@@ -17,7 +18,7 @@ export default function UpdateView({
   return (
     <div className="body page-enter">
       <section className="page upd" aria-label="检查更新">
-        <div className="page-head">
+        <div className="page-head pywebview-drag-region" onDoubleClick={zoomOnDouble}>
           {updating ? (
             <button type="button" className="back" onClick={onCancel}><ArrowLeft size={14} aria-hidden="true" />取消这次</button>
           ) : (

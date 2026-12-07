@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { ArrowLeft, Download, Plus, Search, Trash2, Upload } from "lucide-react";
 import { asText, matchTerm, termKey } from "../lib/core";
+import { zoomOnDouble } from "../lib/native";
 
 function TermInput({ value, label, onCommit }) {
   const [draft, setDraft] = useState(null);
@@ -47,7 +48,7 @@ export default function GlossaryView({ terms, onBack, onAdd, onSave, onDelete, o
   return (
     <div className="body page-enter">
       <section className="page gloss" aria-label="术语管理">
-        <div className="page-head">
+        <div className="page-head pywebview-drag-region" onDoubleClick={zoomOnDouble}>
           <button type="button" className="back" onClick={onBack}><ArrowLeft size={14} aria-hidden="true" />返回</button>
           <div className="page-title">
             <h1>术语管理</h1>

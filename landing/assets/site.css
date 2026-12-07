@@ -1030,6 +1030,19 @@ ol {
   line-height: 1.55;
 }
 
+.icon-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin: 28px auto 0;
+  max-width: 720px;
+}
+.icon-set { display: inline-flex; gap: 10px; }
+.icon-set img { width: 44px; height: 44px; display: block; filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.35)); }
+.icon-row p { margin: 0; text-align: left; flex: 1 1 280px; color: var(--ink-2, var(--ink-3)); font-size: 14px; line-height: 1.6; }
+
 .dl-foot {
   max-width: 920px;
   margin: 22px auto 0;

@@ -118,6 +118,8 @@ export function fakeNative(extra = {}) {
     pick_cad_files: vi.fn(async () => ({ paths: ["/d/floor.dxf"] })),
     reveal_file: vi.fn(),
     set_chrome_theme: vi.fn(),
+    get_app_icon: vi.fn(async () => ({ icon: "blueprint" })),
+    set_app_icon: vi.fn(async (icon) => ({ ok: true, icon })),
     pick_output_dir: vi.fn(async () => ({ path: "/picked" })),
     save_table_file: vi.fn(async (name) => ({ path: `/saved/${name}` })),
     ...extra,

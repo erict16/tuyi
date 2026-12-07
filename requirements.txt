@@ -1,5 +1,5 @@
 ezdxf>=1.0.0
-deepl>=1.16.0
+deepl>=1.16.0,<2  # 2.0 drops deepl.Translator, which the DeepL provider uses
 PyYAML>=6.0
 fastapi>=0.115.0
 uvicorn[standard]>=0.32.0

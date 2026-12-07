@@ -11,6 +11,7 @@ from pathlib import Path
 
 import uvicorn
 
+from desktop import app_icon, mac_titlebar
 from desktop.native_bridge import NativeBridge, apply_chrome_theme, read_saved_dark
 from backend.api import API_PORT, FRONTEND_DIST, app, service
 from backend.app_meta import APP_TITLE, APP_VERSION
@@ -72,7 +73,34 @@ def _acquire_single_instance() -> bool:
         return True
 
 
+def _port_free(port: int) -> bool:
+    import socket
+
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+        try:
+            sock.bind(("127.0.0.1", port))
+        except OSError:
+            return False
+    return True
+
+
+def _pick_port(preferred: int = API_PORT) -> int:
+    """The usual port, so the page keeps its saved settings (localStorage goes by port). When another program
+    holds it, a free one: the window must never open somebody else's page."""
+    if _port_free(preferred):
+        return preferred
+    import socket
+
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+        sock.bind(("127.0.0.1", 0))
+        port = sock.getsockname()[1]
+    _log(f"port {preferred} is taken, using {port}")
+    return port
+
+
 def _wait_server(url: str, timeout: float = 15.0) -> bool:
+    """Wait until Tuyi's own API answers (not just anything on that port)."""
+    import json
     import urllib.request
 
     deadline = time.time() + timeout
@@ -80,11 +108,13 @@ def _wait_server(url: str, timeout: float = 15.0) -> bool:
     while time.time() < deadline:
         try:
             with urllib.request.urlopen(url, timeout=1) as response:
-                if 200 <= getattr(response, "status", 200) < 500:
+                body = json.loads(response.read().decode("utf-8") or "{}")
+                if body.get("ok") and body.get("version") == APP_VERSION:
                     return True
+                last = f"not Tuyi: {body}"
         except Exception as exc:
             last = str(exc)
-            time.sleep(0.15)
+        time.sleep(0.15)
     if last:
         _log(f"wait_server last error: {last}")
     return False
@@ -136,12 +166,13 @@ def _run_web_app():
         sys.exit(1)
 
     _log(f"frontend dist: {FRONTEND_DIST}")
-    server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=API_PORT, log_level="warning"))
+    port = _pick_port()
+    server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning"))
 
     api_thread = threading.Thread(target=server.run, daemon=True)
     api_thread.start()
 
-    url = f"http://127.0.0.1:{API_PORT}"
+    url = f"http://127.0.0.1:{port}"
     health = f"{url}/api/health"
     if not _wait_server(health):
         _log("API 服务启动失败")
@@ -158,7 +189,14 @@ def _run_web_app():
     dark = read_saved_dark()
     # OS titlebar on Windows and Mac. Frameless + HTML traffic lights made
     # Windows look like a fake Mac window. Borderless NSWindow on recent
-    # macOS also never becomes key (Dock icon, zero windows).
+    # macOS also never becomes key (Dock icon, zero windows). On Mac the
+    # title bar is made clear instead (mac_titlebar), as in GlintMail.
+    if mac:
+        # Only the empty part of a drag strip moves the window, not a button in it
+        webview.settings["DRAG_REGION_DIRECT_TARGET_ONLY"] = True
+    else:
+        # Windows keeps its own title bar: the page's top strips must not move the window
+        webview.settings["DRAG_REGION_SELECTOR"] = ".pywebview-drag-off"
     window = webview.create_window(
         TITLE,
         url,
@@ -187,16 +225,21 @@ def _run_web_app():
             pass
         apply_chrome_theme(dark_now)
         if sys.platform == "win32":
+            threading.Timer(0.6, app_icon.apply).start()
             threading.Timer(0.6, _enable_windows_acrylic).start()
             threading.Timer(0.8, lambda: apply_chrome_theme(read_saved_dark())).start()
 
     window.events.loaded += _on_loaded
+    if mac:
+        window.events.before_show += lambda *_: mac_titlebar.apply(window)
+        window.events.shown += lambda *_: mac_titlebar.apply(window)
     window.events.closing += lambda *_: service.shutdown()
     _prepare_macos_gui()
     _log("starting webview")
 
     def _on_gui_ready():
         apply_chrome_theme(read_saved_dark())
+        app_icon.apply()
 
     webview.start(_on_gui_ready, gui="cocoa" if mac else _webview_gui())
     service.shutdown()

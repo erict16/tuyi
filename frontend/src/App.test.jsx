@@ -329,6 +329,22 @@ describe("settings", () => {
     expect(native.set_chrome_theme).toHaveBeenLastCalledWith(true);
     expect(localStorage.getItem("tuyi-theme")).toBe("dark");
   });
+
+  it("picks another app icon", async () => {
+    fakeBackend();
+    const native = fakeNative();
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(screen.getByRole("button", { name: /设置/ }));
+    await user.click(screen.getByRole("tab", { name: /外观和更新/ }));
+    const icons = within(screen.getByRole("radiogroup", { name: "图标" })).getAllByRole("radio");
+    expect(icons.map((b) => b.textContent)).toEqual(["蓝图", "米色", "撞色", "文件夹"]);
+    expect(screen.getByRole("radio", { name: "蓝图" })).toHaveAttribute("aria-checked", "true");
+    await user.click(screen.getByRole("radio", { name: "文件夹" }));
+    expect(native.set_app_icon).toHaveBeenLastCalledWith("folder");
+    expect(screen.getByRole("radio", { name: "文件夹" })).toHaveAttribute("aria-checked", "true");
+    expect(localStorage.getItem("tuyi-icon")).toBe("folder");
+  });
 });
 
 describe("glossary", () => {

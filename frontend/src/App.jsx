@@ -39,8 +39,8 @@ import {
   toggleRow,
   writePayload,
 } from "./lib/core";
-import { usePrefs, useTheme, useToasts } from "./lib/hooks";
-import { hasNativeTitlebar, py, reveal, saveFile } from "./lib/native";
+import { useAppIcon, usePrefs, useTheme, useToasts } from "./lib/hooks";
+import { hasNativeTitlebar, markMacWindow, py, reveal, saveFile, zoomOnDouble } from "./lib/native";
 
 const DEMO_ROWS = [
   ["电气原理图", "Electrical Schematic", "0", "MTEXT"],
@@ -72,6 +72,7 @@ export default function App() {
   const [view, setView] = useState("work");
   const [settingsTab, setSettingsTab] = useState("tr");
   const [themePref, setThemePref, theme] = useTheme();
+  const [appIcon, setAppIcon] = useAppIcon();
   const [prefs, setPrefs] = usePrefs();
   const { sourceLang, targetLang, layout, appearance, pdfPaper, filters, params } = prefs;
   const [railW, setRailW] = useState(readRailWidth);
@@ -155,7 +156,14 @@ export default function App() {
     currentRef.current = current;
   }, [current]);
 
-  // ---------- theme, rail width ----------
+  // ---------- Mac window top, theme, rail width ----------
+  useEffect(() => {
+    let undo = markMacWindow();
+    const ready = () => { undo(); undo = markMacWindow(); };
+    window.addEventListener("pywebviewready", ready);
+    return () => { undo(); window.removeEventListener("pywebviewready", ready); };
+  }, []);
+
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
     document.documentElement.style.colorScheme = theme;
@@ -1148,6 +1156,7 @@ export default function App() {
       onDrop={onWorkPage ? onDrop : undefined}
     >
       <a className="skip" href="#main">跳到图纸文字</a>
+      <div className="mac-drag pywebview-drag-region" aria-hidden="true" onDoubleClick={zoomOnDouble} />
       {!nativeTitlebar && (
         <header className="tb pywebview-drag-region">
           <div className="lights" aria-hidden="true">
@@ -1276,6 +1285,8 @@ export default function App() {
           oda={oda}
           themePref={themePref}
           onTheme={setThemePref}
+          appIcon={appIcon}
+          onAppIcon={setAppIcon}
           appVersion={appVersion}
           updateInfo={updateInfo}
           updateMsg={updateMsg}

@@ -176,6 +176,16 @@ class NativeBridge:
     def set_chrome_theme(self, dark: bool = False) -> dict:
         return apply_chrome_theme(dark)
 
+    def get_app_icon(self) -> dict:
+        from desktop import app_icon
+
+        return {"icon": app_icon.picked(), "icons": list(app_icon.ICONS)}
+
+    def set_app_icon(self, name: str = "") -> dict:
+        from desktop import app_icon
+
+        return app_icon.set_icon(str(name or ""))
+
     def open_url(self, url: str) -> dict:
         if not url or not url.startswith(("https://", "http://")):
             return {"error": "无效链接"}
@@ -190,6 +200,12 @@ class NativeBridge:
     def toggle_maximize(self) -> None:
         if webview.windows:
             webview.windows[0].toggle_fullscreen()
+
+    def zoom_window(self) -> None:
+        from desktop import mac_titlebar
+
+        if webview.windows:
+            mac_titlebar.zoom(webview.windows[0])
 
     def pick_term_package(self) -> dict:
         paths = self._open_dialog(file_types=("图译术语包 (*.hcterms.json)", "JSON files (*.json)"))

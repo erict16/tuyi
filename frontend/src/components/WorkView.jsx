@@ -1,7 +1,7 @@
 import { useRef } from "react";
 import { Ellipsis, Plus, Save, Search, X } from "lucide-react";
 import { asText, fileName, viaLabel } from "../lib/core";
-import { modKey } from "../lib/native";
+import { modKey, zoomOnDouble } from "../lib/native";
 import { Banner, Menu, MenuItem } from "./ui";
 
 export function Notice({ notice, onClose }) {
@@ -26,7 +26,7 @@ function EmptyStart({ onAdd, dropOver }) {
       <button type="button" className={`drop-hero${dropOver ? " over" : ""}`} onClick={onAdd} aria-label="添加图纸：把 DWG / DXF 拖到这里">
         <span className="plus" aria-hidden="true"><Plus size={26} strokeWidth={1.8} /></span>
         <strong>把 DWG / DXF 拖到这里</strong>
-        <span>或点这里选图纸（{modKey()}+O）。译好另存新文件，原图不动。</span>
+        <span>或点这里选图纸，也可按 {modKey()}+O。译好另存新文件，原图不动。</span>
       </button>
     </div>
   );
@@ -82,7 +82,7 @@ export default function WorkView({
 
   return (
     <section className="stage" id="main">
-      <div className="work-head">
+      <div className="work-head pywebview-drag-region" onDoubleClick={zoomOnDouble}>
         <div className="work-title">
           <h1 title={file.path}>{file.name}</h1>
           <p className="work-meta">

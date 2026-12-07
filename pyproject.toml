@@ -1,0 +1,64 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+# The command line only (pip install tuyi -> tuyi). The desktop app is built with PyInstaller (Tuyi.spec).
+# The wheel holds backend/ as tuyi.backend, and the font and glossaries beside it; tuyi/__init__.py
+# lets the code keep importing it as "backend".
+[project]
+name = "tuyi"
+dynamic = ["version"]
+description = "Translate the text in DWG/DXF drawings (Chinese, English and more) from the terminal, for you and AI agents"
+readme = "docs/pypi.md"
+requires-python = ">=3.10"
+authors = [{name = "Eric Tan"}]
+keywords = ["cad", "dwg", "dxf", "translation", "chinese", "engineering drawings", "cli", "ai agent"]
+classifiers = [
+  "Environment :: Console",
+  "Intended Audience :: Manufacturing",
+  "Intended Audience :: End Users/Desktop",
+  "Operating System :: MacOS",
+  "Operating System :: Microsoft :: Windows",
+  "Operating System :: POSIX :: Linux",
+  "Programming Language :: Python :: 3",
+  "Topic :: Scientific/Engineering",
+  "Topic :: Text Processing :: Linguistic",
+]
+license = "MIT"
+license-files = ["LICENSE", "fonts/NOTICE"]
+dependencies = [
+  "ezdxf>=1.0.0",
+  "deepl>=1.16.0,<2",
+  "PyYAML>=6.0",
+  "fastapi>=0.115.0",
+  "python-multipart>=0.0.9",
+  "matplotlib>=3.8.0",
+  "pillow>=10.0.0",
+  "openpyxl>=3.1.0",
+]
+
+[project.urls]
+Homepage = "https://erict16.github.io/tuyi/"
+Source = "https://github.com/erict16/tuyi"
+Releases = "https://github.com/erict16/tuyi/releases"
+
+[project.scripts]
+tuyi = "tuyi:main"
+
+[tool.setuptools]
+packages = ["tuyi", "tuyi.backend", "tuyi.backend.providers", "tuyi.fonts", "tuyi.glossaries"]
+include-package-data = false
+
+[tool.setuptools.package-dir]
+"tuyi" = "tuyi"
+"tuyi.backend" = "backend"
+"tuyi.backend.providers" = "backend/providers"
+"tuyi.fonts" = "fonts"
+"tuyi.glossaries" = "glossaries"
+
+[tool.setuptools.package-data]
+"tuyi.fonts" = ["*.otf", "NOTICE"]
+"tuyi.glossaries" = ["*.yaml"]
+
+[tool.setuptools.dynamic]
+version = {attr = "tuyi.backend.app_meta.APP_VERSION"}

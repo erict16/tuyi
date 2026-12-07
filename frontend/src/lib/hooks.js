@@ -1,10 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { DEFAULT_PREFS, PREFS_KEY, THEME_KEY } from "./constants";
+import { APP_ICONS, DEFAULT_PREFS, ICON_KEY, PREFS_KEY, THEME_KEY } from "./constants";
 
 function readJson(key) {
   try {
     const raw = localStorage.getItem(key);
     return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+function readRaw(key) {
+  try {
+    return localStorage.getItem(key);
   } catch {
     return null;
   }
@@ -73,6 +81,36 @@ export function useTheme() {
     writeRaw(THEME_KEY, resolved);
   }, [pref, resolved]);
   return [pref, setPref, resolved];
+}
+
+function readIcon() {
+  const saved = readRaw(ICON_KEY);
+  return APP_ICONS.some(([id]) => id === saved) ? saved : APP_ICONS[0][0];
+}
+
+// The app icon (设置 > 外观和更新). The desktop shell keeps its own copy (~/.tuyi_icon) and is the one to trust.
+export function useAppIcon() {
+  const [icon, setIcon] = useState(readIcon);
+  useEffect(() => {
+    const sync = async () => {
+      const got = await window.pywebview?.api?.get_app_icon?.();
+      if (got?.icon && APP_ICONS.some(([id]) => id === got.icon)) setIcon(got.icon);
+    };
+    sync();
+    window.addEventListener("pywebviewready", sync);
+    return () => window.removeEventListener("pywebviewready", sync);
+  }, []);
+  useEffect(() => {
+    writeRaw(ICON_KEY, icon);
+    const link = document.querySelector('link[rel="icon"]');
+    if (link) link.href = `./app-icons/${icon}.png`;
+  }, [icon]);
+  const pick = useCallback((next) => {
+    if (!APP_ICONS.some(([id]) => id === next)) return;
+    setIcon(next);
+    window.pywebview?.api?.set_app_icon?.(next);
+  }, []);
+  return [icon, pick];
 }
 
 let toastSeq = 0;

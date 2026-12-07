@@ -1,4 +1,12 @@
-"""GitHub Releases update check + in-place zip apply. No Setup.exe, no telemetry."""
+"""GitHub Releases update check and in-app update. No telemetry.
+
+Learned from GlintMail. Windows, when Setup installed this copy: download the release's Setup.exe, check its
+size and SHA-256, run it with /VERYSILENT /waitpid=<this app> /relaunch=1 and quit; Setup waits for the app to
+end, installs over it and opens the new version. Mac, when the .app sits where this user can replace it: download
+the release's DMG, check it, copy Tuyi.app out of it and check that too (bundle id, version, signature); a small
+helper waits for the app to quit, swaps the new app in (the old one comes back if anything fails) and opens it.
+Any other copy (an unzipped folder) still updates from the release zip. A broken download never runs.
+"""
 
 from __future__ import annotations
 
@@ -26,6 +34,11 @@ LATEST_YML_URL = f"{GITHUB_URL}/releases/latest/download/latest.yml"
 MAX_UPDATE_BYTES = 800 * 1024 * 1024
 WINDOWS_ZIP = "Tuyi_v{version}_windows_x64.zip"
 MAC_ZIP = "Tuyi_v{version}_macOS_{arch}.zip"
+WINDOWS_SETUP = "Tuyi_v{version}_Setup.exe"
+MAC_DMG = "Tuyi_v{version}_macOS_{arch}.dmg"
+BUNDLE_ID = "com.erict16.tuyi"
+# installer/Tuyi_Setup.iss AppId: never changes, Setup finds the installed copy by it
+SETUP_KEY = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\{B3F91C4A-2D7E-4A18-9C55-8E1D0A7B6F32}_is1"
 
 _state_lock = threading.Lock()
 _state = {
@@ -96,6 +109,53 @@ def launch_path(dest: Path) -> Path:
     return dest / "Tuyi.exe"
 
 
+def setup_installed() -> Path | None:
+    """The folder Setup installed this copy in (per user or for everyone), when it runs from there."""
+    if not (is_frozen() and sys.platform == "win32"):
+        return None
+    here = install_dir()
+    try:
+        import winreg
+    except ImportError:
+        return None
+    for hive in (winreg.HKEY_CURRENT_USER, winreg.HKEY_LOCAL_MACHINE):
+        try:
+            with winreg.OpenKey(hive, SETUP_KEY) as key:
+                where = winreg.QueryValueEx(key, "InstallLocation")[0]
+        except OSError:
+            continue
+        if here and os.path.normcase(os.path.abspath(where)).rstrip("\\") == os.path.normcase(str(here)).rstrip("\\"):
+            return Path(where)
+    return None
+
+
+def mac_app_place() -> Path | None:
+    """The .app this Mac copy runs from, when it can be swapped for a new one: not on the disk image, not a copy
+    macOS moved aside to open it (App Translocation), and in a folder this user may write."""
+    if not (is_frozen() and sys.platform == "darwin"):
+        return None
+    app = install_dir()
+    if app is None or not str(app).endswith(".app"):
+        return None
+    text = str(app)
+    if text.startswith("/Volumes/") or "/AppTranslocation/" in text:
+        return None
+    app = Path(os.path.realpath(app))
+    if os.access(app.parent, os.W_OK) and os.access(app, os.W_OK):
+        return app
+    return None
+
+
+def install_method() -> str:
+    """How this copy updates: setup (Windows Setup.exe), dmg (Mac), zip (an unzipped copy) or none."""
+    plat = current_platform()
+    if plat == "windows":
+        return "setup" if setup_installed() else "zip"
+    if plat == "macos":
+        return "dmg" if mac_app_place() else "none"
+    return "none"
+
+
 def unavailable_payload(message: str) -> dict:
     return {
         "current": APP_VERSION,
@@ -144,6 +204,20 @@ def _is_platform_zip(name: str, plat: str, arch: str) -> bool:
     if plat == "macos":
         return lower.startswith("tuyi_v") and "_macos_" in lower and arch.lower() in lower
     return False
+
+
+def pick_install_asset(assets: list[dict], plat: str, arch: str, version: str, method: str) -> dict | None:
+    """The release file this copy updates from: the Setup.exe or the DMG when it can use them, else the zip."""
+    if method == "setup" and plat == "windows":
+        wanted = WINDOWS_SETUP.format(version=version).lower()
+    elif method == "dmg" and plat == "macos":
+        wanted = MAC_DMG.format(version=version, arch=arch).lower()
+    else:
+        return pick_update_asset(assets, plat, arch, version) if method == "zip" else None
+    for item in assets or []:
+        if str(item.get("name") or "").lower() == wanted and is_allowed_url(str(item.get("url") or "")):
+            return item
+    return pick_update_asset(assets, plat, arch, version) if plat == "windows" else None
 
 
 def pick_update_asset(assets: list[dict], plat: str, arch: str, version: str) -> dict | None:
@@ -201,8 +275,10 @@ def check_github_release(timeout: float = 12.0) -> dict:
         if item.get("browser_download_url")
     ]
     available = bool(tag) and is_newer(tag, APP_VERSION)
-    asset = pick_update_asset(assets, current_platform(), current_arch(), tag) if available else None
-    can_apply = bool(available and asset and is_frozen() and current_platform() in {"windows", "macos"})
+    plat = current_platform()
+    method = install_method() if is_frozen() else "zip"
+    asset = pick_install_asset(assets, plat, current_arch(), tag, method) if available else None
+    can_apply = bool(available and asset and is_frozen() and plat in {"windows", "macos"})
     return {
         "current": APP_VERSION,
         "latest": tag or APP_VERSION,
@@ -449,9 +525,132 @@ def start_apply() -> dict:
     return {"ok": True, "started": True}
 
 
+def check_installer_file(path: Path) -> None:
+    """The download is what its name says: a Windows program (MZ) or a disk image (its 512-byte koly trailer)."""
+    path = Path(path)
+    size = path.stat().st_size
+    with path.open("rb") as handle:
+        if path.suffix.lower() == ".dmg":
+            handle.seek(max(0, size - 512))
+            if handle.read(4) != b"koly":
+                raise ApplyError("更新包不是磁盘映像")
+        elif handle.read(2) != b"MZ":
+            raise ApplyError("更新包不是安装程序")
+
+
+def run_setup(setup: Path, pid: int, elevate: bool = False) -> None:
+    """Start Setup silently, apart from the app: it waits for this process to end (/waitpid), installs and opens
+    the new version (/relaunch). A copy installed for everyone needs the admin prompt and /ALLUSERS."""
+    args = ["/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", f"/waitpid={pid}", "/relaunch=1"]
+    if elevate:
+        import ctypes
+
+        rc = ctypes.windll.shell32.ShellExecuteW(None, "runas", str(setup), subprocess.list2cmdline(args + ["/ALLUSERS"]), None, 0)
+        if rc <= 32:
+            raise ApplyError("没有拿到管理员权限，图译没有变")
+        return
+    flags = 0x00000008 | 0x00000200  # DETACHED_PROCESS, CREATE_NEW_PROCESS_GROUP
+    subprocess.Popen(
+        [str(setup), *args],
+        creationflags=flags,
+        close_fds=True,
+        env=dict(os.environ, PYINSTALLER_RESET_ENVIRONMENT="1"),
+    )
+
+
+def mac_stage(dmg: Path, version: str, folder: Path) -> Path:
+    """Copy Tuyi.app out of the checked DMG into folder and check it: this app (bundle id), the version the
+    release says and a signature that holds (ad-hoc still seals every file). Leaves nothing behind on a failure."""
+    import plistlib
+
+    folder = Path(folder)
+    new = folder / "Tuyi.app"
+    shutil.rmtree(folder, ignore_errors=True)
+    folder.mkdir(parents=True)
+    mount = Path(tempfile.mkdtemp(prefix="tuyi-update-mnt-"))
+    try:
+        try:
+            subprocess.run(
+                ["hdiutil", "attach", "-nobrowse", "-readonly", "-noautoopen", "-noverify", "-mountpoint", str(mount), str(dmg)],
+                check=True, capture_output=True, timeout=120,
+            )
+        except (OSError, subprocess.SubprocessError):
+            raise ApplyError("更新包打不开")
+        try:
+            src = mount / "Tuyi.app"
+            if not src.is_dir():
+                raise ApplyError("更新包里没有图译")
+            try:
+                subprocess.run(["ditto", str(src), str(new)], check=True, capture_output=True, timeout=300)
+            except (OSError, subprocess.SubprocessError):
+                raise ApplyError("新版本复制失败")
+        finally:
+            subprocess.run(["hdiutil", "detach", str(mount), "-force"], capture_output=True, timeout=60)
+        try:
+            with (new / "Contents" / "Info.plist").open("rb") as handle:
+                info = plistlib.load(handle)
+        except (OSError, ValueError):
+            raise ApplyError("更新包内容不对")
+        if info.get("CFBundleIdentifier") != BUNDLE_ID or info.get("CFBundleShortVersionString") != version:
+            raise ApplyError("更新包版本不对")
+        check = subprocess.run(["codesign", "--verify", "--deep", "--strict", str(new)], capture_output=True, timeout=180)
+        if check.returncode != 0:
+            raise ApplyError("更新包签名不对")
+        subprocess.run(["xattr", "-dr", "com.apple.quarantine", str(new)], capture_output=True, timeout=60)
+        return new
+    except BaseException:
+        shutil.rmtree(folder, ignore_errors=True)
+        raise
+    finally:
+        try:
+            mount.rmdir()
+        except OSError:
+            pass
+
+
+def mac_swap_text() -> str:
+    """Waits for the app to quit, puts the new app where the old one was and opens it. The old app stays until
+    the new one is in place; any step that fails puts it back and opens it."""
+    return """#!/bin/sh
+pid="$1"; new="$2"; app="$3"
+echo "$(date) update: $new -> $app"
+i=0
+while kill -0 "$pid" 2>/dev/null; do
+  i=$((i+1))
+  if [ "$i" -gt 1800 ]; then echo "the app did not quit; nothing changed"; exit 1; fi
+  sleep 0.1
+done
+old="$app.old-$$"
+if mv "$app" "$old"; then
+  if mv "$new" "$app" 2>/dev/null || ditto "$new" "$app"; then
+    rm -rf "$old" "$(dirname "$new")"
+    echo "updated"
+  else
+    echo "the new app could not be put in place; the old one goes back"
+    rm -rf "$app"; mv "$old" "$app"
+  fi
+else
+  echo "the old app could not be moved; nothing changed"
+fi
+open "$app"
+"""
+
+
+def run_mac_swap(new: Path, app: Path, work: Path) -> None:
+    script = Path(work) / "tuyi-swap.sh"
+    script.write_text(mac_swap_text(), encoding="utf-8")
+    script.chmod(0o755)
+    log = Path.home() / "Library" / "Logs" / "Tuyi.log"
+    log.parent.mkdir(parents=True, exist_ok=True)
+    with log.open("a", encoding="utf-8") as out:
+        subprocess.Popen(
+            ["/bin/sh", str(script), str(os.getpid()), str(new), str(app)],
+            start_new_session=True, stdin=subprocess.DEVNULL, stdout=out, stderr=out,
+        )
+
+
 def _apply_worker() -> None:
     archive = None
-    extract_dir = None
     try:
         info = check_github_release()
         if not info.get("available"):
@@ -464,31 +663,52 @@ def _apply_worker() -> None:
         dest = install_dir()
         if dest is None:
             raise ApplyError("找不到安装目录")
-        _set_state(phase="downloading", percent=0.0, message="正在下载更新…", latest=info.get("latest") or "")
+        name = str(asset.get("name") or "tuyi-update.zip")
+        kind = "setup" if name.lower().endswith(".exe") else "dmg" if name.lower().endswith(".dmg") else "zip"
+        sha = str(asset.get("sha256") or "")
+        if kind != "zip" and not sha:
+            raise ApplyError("这个版本没有校验值，请打开 Releases 下载安装包")
+        latest = str(info.get("latest") or "")
+        _set_state(phase="downloading", percent=0.0, message="正在下载更新…", latest=latest)
         work = Path(tempfile.mkdtemp(prefix="tuyi-update-"))
-        archive = work / str(asset.get("name") or "tuyi-update.zip")
+        archive = work / name
         download_file(
             url,
             archive,
-            expected_sha=str(asset.get("sha256") or ""),
+            expected_sha=sha,
             on_progress=lambda value: _set_state(phase="downloading", percent=value, message="正在下载更新…"),
         )
         _set_state(phase="verifying", percent=1.0, message="正在校验…")
-        extract_dir = work / "extracted"
-        _safe_extract(archive, extract_dir)
-        kind, payload = resolve_payload(extract_dir)
-        if kind != plat:
-            raise ApplyError("更新包和当前系统不匹配")
-        helper = write_helper_script(work, plat)
-        exe = launch_path(dest)
-        _set_state(phase="applying", message="准备重启…")
-        elevate = plat == "windows" and not install_dir_writable(dest)
-        spawn_helper(
-            helper,
-            [str(os.getpid()), str(payload), str(dest), str(exe)],
-            plat,
-            elevate=elevate,
-        )
+        if kind == "setup":
+            check_installer_file(archive)
+            _set_state(phase="applying", message="准备重启…")
+            place = setup_installed() or dest
+            run_setup(archive, os.getpid(), elevate=not install_dir_writable(place))
+        elif kind == "dmg":
+            check_installer_file(archive)
+            app = mac_app_place()
+            if app is None:
+                raise ApplyError("图译不在可以替换的位置，请打开 Releases 下载安装包")
+            new = mac_stage(archive, latest, work / "staged")
+            archive.unlink(missing_ok=True)
+            _set_state(phase="applying", message="准备重启…")
+            run_mac_swap(new, app, work)
+        else:
+            extract_dir = work / "extracted"
+            _safe_extract(archive, extract_dir)
+            found, payload = resolve_payload(extract_dir)
+            if found != plat:
+                raise ApplyError("更新包和当前系统不匹配")
+            helper = write_helper_script(work, plat)
+            exe = launch_path(dest)
+            _set_state(phase="applying", message="准备重启…")
+            elevate = plat == "windows" and not install_dir_writable(dest)
+            spawn_helper(
+                helper,
+                [str(os.getpid()), str(payload), str(dest), str(exe)],
+                plat,
+                elevate=elevate,
+            )
         time.sleep(0.2)
         _set_state(phase="restarting", percent=1.0, message="正在重启…", restarting=True)
     except Cancelled:

@@ -40,7 +40,11 @@ Tuyi (图译, "drawing translation") opens a DWG or DXF file, translates the tit
 | Windows, portable | [Tuyi_v0.1.15_windows_x64.zip](https://github.com/erict16/tuyi/releases/download/v0.1.15/Tuyi_v0.1.15_windows_x64.zip) | 84 MB |
 | Mac with Apple silicon (M1 and later) | [Tuyi_v0.1.15_macOS_arm64.dmg](https://github.com/erict16/tuyi/releases/download/v0.1.15/Tuyi_v0.1.15_macOS_arm64.dmg) | 74 MB |
 
-New versions appear on [Releases](https://github.com/erict16/tuyi/releases/latest), and Tuyi tells you when one is out. Intel Macs are not supported.
+New versions install from inside Tuyi in one click (Settings › Appearance and updates › Check for updates), no new download; they are also on [Releases](https://github.com/erict16/tuyi/releases/latest). Intel Macs are not supported.
+
+<p><img src="landing/shots/icon-blueprint.png" width="44" alt="Blueprint"> <img src="landing/shots/icon-cream.png" width="44" alt="Cream"> <img src="landing/shots/icon-bold.png" width="44" alt="Bold"> <img src="landing/shots/icon-folder.png" width="44" alt="Folder"></p>
+
+Four app icons: Blueprint (default), Cream, Bold and Folder. Pick one in Settings › Appearance and updates.
 
 The installers are not signed yet, so the system stops them the first time. That is expected. On Windows, click More info, then Run anyway. On Mac, open the DMG, drag Tuyi into Applications, and the first time right-click the icon and choose Open.
 
@@ -153,7 +157,7 @@ python -m tuyi translate drawings/floor_plan.dxf drawings/dims_tables.dxf --outp
 python -m tuyi pdf out/*.dxf --output-dir out --appearance 黑白
 ```
 
-Use `python -m tuyi` from the source folder. In an installed copy, `tuyi-cli.exe` sits next to `Tuyi.exe` on Windows, and on Mac it is `Tuyi.app/Contents/MacOS/tuyi-cli`.
+To get only the command line: `pipx install tuyi` (Python 3.10 or newer); the command is then `tuyi`, so write `tuyi` where the examples say `python -m tuyi`. Use `python -m tuyi` from the source folder. In the desktop app, `tuyi-cli.exe` sits next to `Tuyi.exe` on Windows, and on Mac it is `Tuyi.app/Contents/MacOS/tuyi-cli`.
 
 Each drawing prints three lines: the new file path, the `extracted` count and the `translated` count. Errors go to stderr with exit code 1; bad arguments exit 2. The original is never overwritten.
 
@@ -180,7 +184,7 @@ DWG needs ODA File Converter on the machine, on `PATH` or set via `CAD_ODA_EXEC`
 For your project's `AGENTS.md` / `CLAUDE.md` / Cursor rules:
 
 ```text
-To translate CAD drawings, use the Tuyi command line (python -m tuyi in the source folder; tuyi-cli in an installed copy):
+To translate CAD drawings, use the Tuyi command line (tuyi if installed with pipx install tuyi; python -m tuyi in the source folder; tuyi-cli in the desktop app):
 python -m tuyi translate <drawing.dwg or .dxf, several allowed> --output-dir <output folder> --mode zh_to_en
 On success it prints the new file path, extracted and translated for each drawing. On failure read stderr; the exit code is not 0.
 For PDF: python -m tuyi pdf <translated drawings> --output-dir <output folder>

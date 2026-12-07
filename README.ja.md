@@ -61,7 +61,7 @@ WorkBuddy、ChatGPT、Claude を使っていますか？ Tuyi の操作を代わ
 python -m tuyi translate drawing.dxf --output-dir out --mode zh_to_en
 ```
 
-インストール版では Windows は `Tuyi.exe` の隣の `tuyi-cli.exe`、Mac は `Tuyi.app/Contents/MacOS/tuyi-cli` です。オプションの一覧は [README.en.md](README.en.md#command-line-let-your-ai-assistant-translate-the-drawings)、開発環境は [CONTRIBUTING.md](CONTRIBUTING.md) を見てください。
+コマンドだけなら `pipx install tuyi`（Python 3.10 以上）で入り、コマンド名は `tuyi` です。インストール版では Windows は `Tuyi.exe` の隣の `tuyi-cli.exe`、Mac は `Tuyi.app/Contents/MacOS/tuyi-cli` です。オプションの一覧は [README.en.md](README.en.md#command-line-let-your-ai-assistant-translate-the-drawings)、開発環境は [CONTRIBUTING.md](CONTRIBUTING.md) を見てください。
 
 ## ライセンス
 

@@ -16,3 +16,4 @@ frontend/node_modules/
 .DS_Store
 ODAFileConverter/
 ODAFileConverter.app/
+installer/windows/art/

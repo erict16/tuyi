@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { ArrowLeft, CircleCheck, Cloud, Cpu, FolderOpen, Monitor, Palette, Server, Wand2 } from "lucide-react";
-import { APPEARANCES, LAYOUTS, PDF_PAPERS, THEMES } from "../lib/constants";
+import { APP_ICONS, APPEARANCES, LAYOUTS, PDF_PAPERS, THEMES } from "../lib/constants";
 import { asText, engineReady, shortPath } from "../lib/core";
 import { Banner, Check, Field, Seg, Spinner } from "./ui";
 
@@ -75,6 +75,8 @@ export default function SettingsView({
   oda,
   themePref,
   onTheme,
+  appIcon,
+  onAppIcon,
   appVersion,
   updateInfo,
   updateMsg,
@@ -229,6 +231,16 @@ export default function SettingsView({
               <div className="card">
                 <Field label="窗口颜色">
                   <Seg label="窗口颜色" value={themePref} options={THEMES} onChange={onTheme} />
+                </Field>
+                <Field label="图标">
+                  <div className="icon-pick" role="radiogroup" aria-label="图标">
+                    {APP_ICONS.map(([id, name]) => (
+                      <button key={id} type="button" role="radio" aria-checked={appIcon === id} className={appIcon === id ? "on" : ""} onClick={() => onAppIcon(id)}>
+                        <img src={`./app-icons/${id}.png`} alt="" width="56" height="56" draggable="false" />
+                        <span>{name}</span>
+                      </button>
+                    ))}
+                  </div>
                 </Field>
               </div>
               <h2>版本</h2>
