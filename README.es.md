@@ -61,7 +61,7 @@ Los términos que coinciden con el glosario se usan tal cual, sin conexión. El 
 python -m tuyi translate drawing.dxf --output-dir out --mode zh_to_en
 ```
 
-En una copia instalada, en Windows es `tuyi-cli.exe` junto a `Tuyi.exe` y en Mac `Tuyi.app/Contents/MacOS/tuyi-cli`. La lista de opciones está en [README.en.md](README.en.md#command-line-let-your-ai-assistant-translate-the-drawings) y el entorno de desarrollo en [CONTRIBUTING.md](CONTRIBUTING.md).
+Solo la línea de comandos: `pipx install tuyi` (Python 3.10 o posterior); el comando es `tuyi`. En una copia instalada, en Windows es `tuyi-cli.exe` junto a `Tuyi.exe` y en Mac `Tuyi.app/Contents/MacOS/tuyi-cli`. La lista de opciones está en [README.en.md](README.en.md#command-line-let-your-ai-assistant-translate-the-drawings) y el entorno de desarrollo en [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Licencia
 

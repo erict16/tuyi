@@ -155,7 +155,7 @@ python -m tuyi translate drawings/floor_plan.dxf drawings/dims_tables.dxf --outp
 python -m tuyi pdf out/*.dxf --output-dir out --appearance 黑白
 ```
 
-在源码目录里用 `python -m tuyi`。装好的版本里，Windows 的 `tuyi-cli.exe` 在 `Tuyi.exe` 旁边，Mac 的在 `Tuyi.app/Contents/MacOS/tuyi-cli`。
+单装命令行：`pipx install tuyi`（要 Python 3.10 以上），之后命令就是 `tuyi`，上面的 `python -m tuyi` 换成 `tuyi` 即可。在源码目录里用 `python -m tuyi`。装好的桌面版里，Windows 的 `tuyi-cli.exe` 在 `Tuyi.exe` 旁边，Mac 的在 `Tuyi.app/Contents/MacOS/tuyi-cli`。
 
 每张图打印三行：新文件路径、`extracted` 句数、`translated` 句数。出错写到 stderr，退出码 1；参数不对退出码 2。原图不会被覆盖。
 
@@ -182,7 +182,7 @@ DWG 要本机装 ODA File Converter，放在 `PATH` 里，或设 `CAD_ODA_EXEC`�
 想写进项目的 `AGENTS.md` / `CLAUDE.md` / Cursor 规则，可以贴这段：
 
 ```text
-翻译 CAD 图纸用图译命令行（源码目录里用 python -m tuyi；安装版用 tuyi-cli）：
+翻译 CAD 图纸用图译命令行（pipx install tuyi 装的用 tuyi；源码目录里用 python -m tuyi；桌面版里是 tuyi-cli）：
 python -m tuyi translate <图纸.dwg 或 .dxf，可以多张> --output-dir <输出文件夹> --mode zh_to_en
 成功时每张图打印新文件路径、extracted、translated。失败看 stderr，退出码不是 0。
 要 PDF：python -m tuyi pdf <译好的图纸> --output-dir <输出文件夹>

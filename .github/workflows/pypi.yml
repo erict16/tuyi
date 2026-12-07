@@ -1,0 +1,55 @@
+name: PyPI (command line)
+
+# Builds the tuyi command (pyproject.toml) and tries it on a sample drawing.
+# On a v* tag it is published to PyPI through trusted publishing: no token is stored.
+# Off until the trusted publisher is set up on pypi.org and the repo variable PYPI is "on" (docs/MEMORY.md).
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: The tag matches the app version
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          app="$(python -c "import ast,sys;t=ast.parse(open('backend/app_meta.py').read());print(next(n.value.value for n in t.body if isinstance(n,ast.Assign) and n.targets[0].id=='APP_VERSION'))")"
+          test "v$app" = "$GITHUB_REF_NAME" || { echo "tag $GITHUB_REF_NAME but APP_VERSION $app" >&2; exit 1; }
+      - run: pip install build && python -m build
+      - name: Install the wheel alone and translate a drawing
+        run: |
+          python -m venv /tmp/try
+          /tmp/try/bin/pip install dist/*.whl
+          cd "$RUNNER_TEMP"
+          /tmp/try/bin/tuyi --version
+          /tmp/try/bin/tuyi translate "$GITHUB_WORKSPACE/tests/fixtures/floor_plan.dxf" --output-dir out --mode zh_to_en | tee out.txt
+          grep -q "^translated: [1-9]" out.txt
+          /tmp/try/bin/tuyi pdf out/*.dxf --output-dir out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pypi-dist
+          path: dist/
+
+  publish:
+    if: startsWith(github.ref, 'refs/tags/v') && vars.PYPI == 'on'
+    needs: build
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: pypi-dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1

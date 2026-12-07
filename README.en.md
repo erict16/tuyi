@@ -157,7 +157,7 @@ python -m tuyi translate drawings/floor_plan.dxf drawings/dims_tables.dxf --outp
 python -m tuyi pdf out/*.dxf --output-dir out --appearance 黑白
 ```
 
-Use `python -m tuyi` from the source folder. In an installed copy, `tuyi-cli.exe` sits next to `Tuyi.exe` on Windows, and on Mac it is `Tuyi.app/Contents/MacOS/tuyi-cli`.
+To get only the command line: `pipx install tuyi` (Python 3.10 or newer); the command is then `tuyi`, so write `tuyi` where the examples say `python -m tuyi`. Use `python -m tuyi` from the source folder. In the desktop app, `tuyi-cli.exe` sits next to `Tuyi.exe` on Windows, and on Mac it is `Tuyi.app/Contents/MacOS/tuyi-cli`.
 
 Each drawing prints three lines: the new file path, the `extracted` count and the `translated` count. Errors go to stderr with exit code 1; bad arguments exit 2. The original is never overwritten.
 
@@ -184,7 +184,7 @@ DWG needs ODA File Converter on the machine, on `PATH` or set via `CAD_ODA_EXEC`
 For your project's `AGENTS.md` / `CLAUDE.md` / Cursor rules:
 
 ```text
-To translate CAD drawings, use the Tuyi command line (python -m tuyi in the source folder; tuyi-cli in an installed copy):
+To translate CAD drawings, use the Tuyi command line (tuyi if installed with pipx install tuyi; python -m tuyi in the source folder; tuyi-cli in the desktop app):
 python -m tuyi translate <drawing.dwg or .dxf, several allowed> --output-dir <output folder> --mode zh_to_en
 On success it prints the new file path, extracted and translated for each drawing. On failure read stderr; the exit code is not 0.
 For PDF: python -m tuyi pdf <translated drawings> --output-dir <output folder>
