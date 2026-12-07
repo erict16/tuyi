@@ -7,6 +7,8 @@ on:
   push:
     tags:
       - "v*"
+  pull_request:
+    paths: ["pyproject.toml", "tuyi/**", "backend/**", "fonts/**", "glossaries/**", "requirements.txt", ".github/workflows/pypi.yml"]
   workflow_dispatch:
 
 permissions:
