@@ -201,6 +201,12 @@ class NativeBridge:
         if webview.windows:
             webview.windows[0].toggle_fullscreen()
 
+    def zoom_window(self) -> None:
+        from desktop import mac_titlebar
+
+        if webview.windows:
+            mac_titlebar.zoom(webview.windows[0])
+
     def pick_term_package(self) -> dict:
         paths = self._open_dialog(file_types=("图译术语包 (*.hcterms.json)", "JSON files (*.json)"))
         path = paths[0] if paths else ""

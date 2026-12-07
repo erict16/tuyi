@@ -40,7 +40,7 @@ import {
   writePayload,
 } from "./lib/core";
 import { useAppIcon, usePrefs, useTheme, useToasts } from "./lib/hooks";
-import { hasNativeTitlebar, py, reveal, saveFile } from "./lib/native";
+import { hasNativeTitlebar, markMacWindow, py, reveal, saveFile, zoomOnDouble } from "./lib/native";
 
 const DEMO_ROWS = [
   ["电气原理图", "Electrical Schematic", "0", "MTEXT"],
@@ -156,7 +156,14 @@ export default function App() {
     currentRef.current = current;
   }, [current]);
 
-  // ---------- theme, rail width ----------
+  // ---------- Mac window top, theme, rail width ----------
+  useEffect(() => {
+    let undo = markMacWindow();
+    const ready = () => { undo(); undo = markMacWindow(); };
+    window.addEventListener("pywebviewready", ready);
+    return () => { undo(); window.removeEventListener("pywebviewready", ready); };
+  }, []);
+
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
     document.documentElement.style.colorScheme = theme;
@@ -1149,6 +1156,7 @@ export default function App() {
       onDrop={onWorkPage ? onDrop : undefined}
     >
       <a className="skip" href="#main">跳到图纸文字</a>
+      <div className="mac-drag pywebview-drag-region" aria-hidden="true" onDoubleClick={zoomOnDouble} />
       {!nativeTitlebar && (
         <header className="tb pywebview-drag-region">
           <div className="lights" aria-hidden="true">

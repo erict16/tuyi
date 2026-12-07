@@ -16,6 +16,23 @@ export function hasNativeTitlebar() {
   return Boolean(window.pywebview);
 }
 
+// Mac desktop window: the title bar is clear and the traffic lights sit on the page (desktop/mac_titlebar.py).
+// html.mac-native leaves room for them; html.fullscreen drops that room, as the lights hide there.
+export function markMacWindow() {
+  if (!window.pywebview || !isMacChrome()) return () => {};
+  const root = document.documentElement;
+  root.classList.add("mac-native");
+  const fit = () => root.classList.toggle("fullscreen", innerHeight >= screen.height - 1 && innerWidth >= screen.width - 1);
+  fit();
+  addEventListener("resize", fit);
+  return () => removeEventListener("resize", fit);
+}
+
+// A double press on an empty top strip zooms the window, as on a real title bar.
+export function zoomOnDouble(event) {
+  if (event.target === event.currentTarget) py()?.zoom_window?.();
+}
+
 export function modKey() {
   return isMacChrome() ? "⌘" : "Ctrl";
 }

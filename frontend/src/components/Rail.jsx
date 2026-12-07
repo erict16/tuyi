@@ -1,5 +1,5 @@
 import { CircleAlert, CircleCheck, Plus, X } from "lucide-react";
-import { modKey } from "../lib/native";
+import { modKey, zoomOnDouble } from "../lib/native";
 import { Kbd, Spinner } from "./ui";
 
 const FILE_STATUS = {
@@ -41,7 +41,7 @@ export default function Rail({
   const mod = modKey();
   return (
     <aside className="rail" aria-label="图纸队列">
-      <div className="rail-head">
+      <div className="rail-head pywebview-drag-region" onDoubleClick={zoomOnDouble}>
         <span className="rail-title">图纸{files.length ? <b>{files.length}</b> : null}</span>
         <button type="button" className="tbtn add-mini" onClick={onAdd} aria-label="添加图纸" title={`添加图纸（${mod}+O）`}>
           <Plus size={14} strokeWidth={2} aria-hidden="true" />添加
