@@ -187,7 +187,7 @@ class PlatformCompatibilityTests(unittest.TestCase):
         for name in ("README.md", "README.en.md", "README.ja.md", "README.ko.md", "README.es.md"):
             text = (root / name).read_text(encoding="utf-8")
             self.assertTrue(text.split("<h1")[0].count('src="landing/shots/og.png"') == 1, name)
-            for who in ("WorkBuddy", "ChatGPT", "Claude", "_Setup.exe", "macOS_arm64.dmg", "v0.1.15"):
+            for who in ("WorkBuddy", "ChatGPT", "Claude", "_Setup.exe", "macOS_arm64.dmg", "v0.2.0"):
                 self.assertIn(who, text, f"{name}: {who}")
             # Apple silicon only since v0.1.13.
             self.assertNotIn("macOS_x86_64.dmg", text, name)
@@ -274,7 +274,7 @@ class PlatformCompatibilityTests(unittest.TestCase):
             self.assertIn('rel="apple-touch-icon" href="shots/apple-touch-icon.png"', page)
             for name in ("WorkBuddy", "ChatGPT", "Claude"):
                 self.assertIn(name, page)
-            for asset in ("Tuyi_v0.1.15_Setup.exe", "Tuyi_v0.1.15_windows_x64.zip", "Tuyi_v0.1.15_macOS_arm64.dmg"):
+            for asset in ("Tuyi_v0.2.0_Setup.exe", "Tuyi_v0.2.0_windows_x64.zip", "Tuyi_v0.2.0_macOS_arm64.dmg"):
                 self.assertIn(asset, page)
                 self.assertIn(asset, script)
             self.assertNotIn("macOS_x86_64.dmg", page)

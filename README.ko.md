@@ -19,10 +19,10 @@ Tuyi는 DWG / DXF 도면을 열어 글자를 번역하고, 도면에 다시 써�
 
 중국어와 영어만이 아닙니다. 한국어, 일본어, 독일어, 프랑스어, 스페인어, 러시아어 등 36개 언어 사이에서 번역합니다. 무료 오픈 소스(MIT)입니다.
 
-## 다운로드 (v0.1.15, 무료)
+## 다운로드 (v0.2.0, 무료)
 
-- **Windows 10 / 11 (64비트)**: [Tuyi_v0.1.15_Setup.exe](https://github.com/erict16/tuyi/releases/download/v0.1.15/Tuyi_v0.1.15_Setup.exe)
-- **Mac (Apple 실리콘, M1 이후)**: [Tuyi_v0.1.15_macOS_arm64.dmg](https://github.com/erict16/tuyi/releases/download/v0.1.15/Tuyi_v0.1.15_macOS_arm64.dmg)
+- **Windows 10 / 11 (64비트)**: [Tuyi_v0.2.0_Setup.exe](https://github.com/erict16/tuyi/releases/download/v0.2.0/Tuyi_v0.2.0_Setup.exe)
+- **Mac (Apple 실리콘, M1 이후)**: [Tuyi_v0.2.0_macOS_arm64.dmg](https://github.com/erict16/tuyi/releases/download/v0.2.0/Tuyi_v0.2.0_macOS_arm64.dmg)
 
 어떤 Mac인지 모르겠다면 Apple 메뉴의 "이 Mac에 관하여"에서 확인하세요. 새 버전은 [Releases](https://github.com/erict16/tuyi/releases/latest)에 올라옵니다.
 

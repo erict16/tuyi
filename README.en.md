@@ -32,13 +32,13 @@ Tuyi (图译, "drawing translation") opens a DWG or DXF file, translates the tit
 
 ## Download
 
-**v0.1.15, free, no account.**
+**v0.2.0, free, no account.**
 
 | System | Download | Size |
 | --- | --- | --- |
-| Windows 10 / 11 (64-bit) | [Installer Tuyi_v0.1.15_Setup.exe](https://github.com/erict16/tuyi/releases/download/v0.1.15/Tuyi_v0.1.15_Setup.exe) | 68 MB |
-| Windows, portable | [Tuyi_v0.1.15_windows_x64.zip](https://github.com/erict16/tuyi/releases/download/v0.1.15/Tuyi_v0.1.15_windows_x64.zip) | 84 MB |
-| Mac with Apple silicon (M1 and later) | [Tuyi_v0.1.15_macOS_arm64.dmg](https://github.com/erict16/tuyi/releases/download/v0.1.15/Tuyi_v0.1.15_macOS_arm64.dmg) | 74 MB |
+| Windows 10 / 11 (64-bit) | [Installer Tuyi_v0.2.0_Setup.exe](https://github.com/erict16/tuyi/releases/download/v0.2.0/Tuyi_v0.2.0_Setup.exe) | 53 MB |
+| Windows, portable | [Tuyi_v0.2.0_windows_x64.zip](https://github.com/erict16/tuyi/releases/download/v0.2.0/Tuyi_v0.2.0_windows_x64.zip) | 87 MB |
+| Mac with Apple silicon (M1 and later) | [Tuyi_v0.2.0_macOS_arm64.dmg](https://github.com/erict16/tuyi/releases/download/v0.2.0/Tuyi_v0.2.0_macOS_arm64.dmg) | 78 MB |
 
 New versions install from inside Tuyi in one click (Settings › Appearance and updates › Check for updates), no new download; they are also on [Releases](https://github.com/erict16/tuyi/releases/latest). Intel Macs are not supported.
 

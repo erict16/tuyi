@@ -32,13 +32,13 @@
 
 ## 下载
 
-**v0.1.15，免费，不用注册。**
+**v0.2.0，免费，不用注册。**
 
 | 系统 | 下载 | 大小 |
 | --- | --- | --- |
-| Windows 10 / 11（64 位） | [安装包 Tuyi_v0.1.15_Setup.exe](https://github.com/erict16/tuyi/releases/download/v0.1.15/Tuyi_v0.1.15_Setup.exe) | 68 MB |
-| Windows 免安装版 | [Tuyi_v0.1.15_windows_x64.zip](https://github.com/erict16/tuyi/releases/download/v0.1.15/Tuyi_v0.1.15_windows_x64.zip) | 84 MB |
-| Mac（Apple 芯片，M1 及以后） | [Tuyi_v0.1.15_macOS_arm64.dmg](https://github.com/erict16/tuyi/releases/download/v0.1.15/Tuyi_v0.1.15_macOS_arm64.dmg) | 74 MB |
+| Windows 10 / 11（64 位） | [安装包 Tuyi_v0.2.0_Setup.exe](https://github.com/erict16/tuyi/releases/download/v0.2.0/Tuyi_v0.2.0_Setup.exe) | 53 MB |
+| Windows 免安装版 | [Tuyi_v0.2.0_windows_x64.zip](https://github.com/erict16/tuyi/releases/download/v0.2.0/Tuyi_v0.2.0_windows_x64.zip) | 87 MB |
+| Mac（Apple 芯片，M1 及以后） | [Tuyi_v0.2.0_macOS_arm64.dmg](https://github.com/erict16/tuyi/releases/download/v0.2.0/Tuyi_v0.2.0_macOS_arm64.dmg) | 78 MB |
 
 以后的版本在图译里一点就装好（设置 › 外观和更新 › 检查更新），不用再下载；也可以去 [Releases](https://github.com/erict16/tuyi/releases/latest) 下。Intel Mac 不支持。
 

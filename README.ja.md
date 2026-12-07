@@ -19,10 +19,10 @@ Tuyi は DWG / DXF 図面を開いて文字を翻訳し、図面に書き戻し�
 
 中国語と英語だけではありません。日本語、韓国語、ドイツ語、フランス語、スペイン語、ロシア語など 36 言語の間で翻訳できます。無料のオープンソース（MIT）です。
 
-## ダウンロード（v0.1.15、無料）
+## ダウンロード（v0.2.0、無料）
 
-- **Windows 10 / 11（64 ビット）**：[Tuyi_v0.1.15_Setup.exe](https://github.com/erict16/tuyi/releases/download/v0.1.15/Tuyi_v0.1.15_Setup.exe)
-- **Mac（Apple シリコン、M1 以降）**：[Tuyi_v0.1.15_macOS_arm64.dmg](https://github.com/erict16/tuyi/releases/download/v0.1.15/Tuyi_v0.1.15_macOS_arm64.dmg)
+- **Windows 10 / 11（64 ビット）**：[Tuyi_v0.2.0_Setup.exe](https://github.com/erict16/tuyi/releases/download/v0.2.0/Tuyi_v0.2.0_Setup.exe)
+- **Mac（Apple シリコン、M1 以降）**：[Tuyi_v0.2.0_macOS_arm64.dmg](https://github.com/erict16/tuyi/releases/download/v0.2.0/Tuyi_v0.2.0_macOS_arm64.dmg)
 
 どちらの Mac か分からないときは、アップルメニューの「この Mac について」で確認できます。新しい版は [Releases](https://github.com/erict16/tuyi/releases/latest) にあります。
 
