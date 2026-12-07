@@ -39,7 +39,7 @@ import {
   toggleRow,
   writePayload,
 } from "./lib/core";
-import { usePrefs, useTheme, useToasts } from "./lib/hooks";
+import { useAppIcon, usePrefs, useTheme, useToasts } from "./lib/hooks";
 import { hasNativeTitlebar, py, reveal, saveFile } from "./lib/native";
 
 const DEMO_ROWS = [
@@ -72,6 +72,7 @@ export default function App() {
   const [view, setView] = useState("work");
   const [settingsTab, setSettingsTab] = useState("tr");
   const [themePref, setThemePref, theme] = useTheme();
+  const [appIcon, setAppIcon] = useAppIcon();
   const [prefs, setPrefs] = usePrefs();
   const { sourceLang, targetLang, layout, appearance, pdfPaper, filters, params } = prefs;
   const [railW, setRailW] = useState(readRailWidth);
@@ -1276,6 +1277,8 @@ export default function App() {
           oda={oda}
           themePref={themePref}
           onTheme={setThemePref}
+          appIcon={appIcon}
+          onAppIcon={setAppIcon}
           appVersion={appVersion}
           updateInfo={updateInfo}
           updateMsg={updateMsg}

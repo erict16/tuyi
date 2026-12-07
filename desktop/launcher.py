@@ -11,6 +11,7 @@ from pathlib import Path
 
 import uvicorn
 
+from desktop import app_icon
 from desktop.native_bridge import NativeBridge, apply_chrome_theme, read_saved_dark
 from backend.api import API_PORT, FRONTEND_DIST, app, service
 from backend.app_meta import APP_TITLE, APP_VERSION
@@ -187,6 +188,7 @@ def _run_web_app():
             pass
         apply_chrome_theme(dark_now)
         if sys.platform == "win32":
+            threading.Timer(0.6, app_icon.apply).start()
             threading.Timer(0.6, _enable_windows_acrylic).start()
             threading.Timer(0.8, lambda: apply_chrome_theme(read_saved_dark())).start()
 
@@ -197,6 +199,7 @@ def _run_web_app():
 
     def _on_gui_ready():
         apply_chrome_theme(read_saved_dark())
+        app_icon.apply()
 
     webview.start(_on_gui_ready, gui="cocoa" if mac else _webview_gui())
     service.shutdown()

@@ -1,4 +1,4 @@
-"""Auto-update: version compare, GitHub calm errors, zip apply without Setup.exe."""
+"""Auto-update: version compare, GitHub calm errors, Setup.exe (Windows) / DMG (Mac) / zip apply."""
 
 from io import BytesIO
 from pathlib import Path
@@ -393,6 +393,119 @@ class UpdatePayloadTests(unittest.TestCase):
                 self.assertNotIn("Setup.exe", str(script) + "".join(args))
         finally:
             _set_state(phase="idle", percent=0.0, message="", latest="", restarting=False)
+
+
+class InstallerUpdateTests(unittest.TestCase):
+    def test_setup_installed_copy_updates_from_setup_exe(self):
+        from backend.updates import pick_install_asset
+
+        assets = [_asset("Tuyi_v0.2.0_windows_x64.zip", "aa"), _asset("Tuyi_v0.2.0_Setup.exe", "bb")]
+        self.assertEqual(pick_install_asset(assets, "windows", "x86_64", "0.2.0", "setup")["name"], "Tuyi_v0.2.0_Setup.exe")
+        self.assertEqual(pick_install_asset(assets, "windows", "x86_64", "0.2.0", "zip")["name"], "Tuyi_v0.2.0_windows_x64.zip")
+        # an older release with no Setup.exe still updates from its zip
+        self.assertEqual(pick_install_asset(assets[:1], "windows", "x86_64", "0.2.0", "setup")["name"], "Tuyi_v0.2.0_windows_x64.zip")
+
+    def test_mac_updates_from_its_arch_dmg_only(self):
+        from backend.updates import pick_install_asset
+
+        assets = [_asset("Tuyi_v0.2.0_macOS_arm64.zip", "aa"), _asset("Tuyi_v0.2.0_macOS_arm64.dmg", "bb")]
+        self.assertEqual(pick_install_asset(assets, "macos", "arm64", "0.2.0", "dmg")["name"], "Tuyi_v0.2.0_macOS_arm64.dmg")
+        self.assertIsNone(pick_install_asset(assets, "macos", "x86_64", "0.2.0", "dmg"))
+        self.assertIsNone(pick_install_asset(assets, "macos", "arm64", "0.2.0", "none"))
+
+    def test_installer_file_must_be_what_its_name_says(self):
+        from backend.updates import check_installer_file
+
+        with tempfile.TemporaryDirectory() as tmp:
+            exe = Path(tmp) / "Tuyi_v0.2.0_Setup.exe"
+            exe.write_bytes(b"MZ" + b"\0" * 100)
+            check_installer_file(exe)
+            exe.write_bytes(b"<html>")
+            with self.assertRaises(ApplyError):
+                check_installer_file(exe)
+            dmg = Path(tmp) / "Tuyi.dmg"
+            dmg.write_bytes(b"\0" * 1000 + b"koly" + b"\0" * 508)
+            check_installer_file(dmg)
+            dmg.write_bytes(b"\0" * 1000)
+            with self.assertRaises(ApplyError):
+                check_installer_file(dmg)
+
+    def test_mac_swap_puts_the_old_app_back_on_failure(self):
+        from backend.updates import mac_swap_text
+
+        text = mac_swap_text()
+        self.assertIn('kill -0 "$pid"', text)
+        self.assertIn('mv "$old" "$app"', text)
+        self.assertIn('open "$app"', text)
+
+    def _run_worker(self, asset, extra_patches):
+        _set_state(phase="idle", percent=0.0, message="", latest="", restarting=False)
+
+        def fake_download(url, dest, expected_sha="", on_progress=None):
+            Path(dest).write_bytes(b"MZ-setup")
+            return "ok"
+
+        with tempfile.TemporaryDirectory() as tmp:
+            patches = [
+                patch("backend.updates.is_frozen", return_value=True),
+                patch("backend.updates.install_dir", return_value=Path(tmp)),
+                patch("backend.updates.check_github_release", return_value={"available": True, "latest": "9.9.9", "asset": asset}),
+                patch("backend.updates.download_file", side_effect=fake_download),
+                *extra_patches,
+            ]
+            for item in patches:
+                item.start()
+            try:
+                start_apply()
+                for _ in range(80):
+                    if update_status()["phase"] in {"restarting", "error"}:
+                        break
+                    time.sleep(0.05)
+                return update_status()
+            finally:
+                for item in reversed(patches):
+                    item.stop()
+                _set_state(phase="idle", percent=0.0, message="", latest="", restarting=False)
+
+    def test_windows_runs_setup_silently_and_waits_for_the_app(self):
+        runs = []
+        status = self._run_worker(
+            _asset("Tuyi_v9.9.9_Setup.exe", "ab"),
+            [
+                patch("backend.updates.current_platform", return_value="windows"),
+                patch("backend.updates.setup_installed", return_value=None),
+                patch("backend.updates.install_dir_writable", return_value=True),
+                patch("backend.updates.run_setup", side_effect=lambda *a, **k: runs.append((a, k))),
+            ],
+        )
+        self.assertEqual(status["phase"], "restarting", status)
+        self.assertEqual(len(runs), 1)
+        (setup, pid), kwargs = runs[0]
+        self.assertTrue(str(setup).endswith("Tuyi_v9.9.9_Setup.exe"))
+        self.assertFalse(kwargs["elevate"])
+
+    def test_setup_without_sha_never_runs(self):
+        runs = []
+        asset = _asset("Tuyi_v9.9.9_Setup.exe")
+        status = self._run_worker(
+            asset,
+            [
+                patch("backend.updates.current_platform", return_value="windows"),
+                patch("backend.updates.run_setup", side_effect=lambda *a, **k: runs.append(a)),
+            ],
+        )
+        self.assertEqual(status["phase"], "error")
+        self.assertEqual(runs, [])
+
+    def test_run_setup_flags(self):
+        from backend import updates as mod
+
+        calls = []
+        with patch("backend.updates.subprocess.Popen", side_effect=lambda args, **kw: calls.append(args)):
+            mod.run_setup(Path("C:/t/Tuyi_v9.9.9_Setup.exe"), 4321)
+        args = calls[0]
+        for flag in ("/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/waitpid=4321", "/relaunch=1"):
+            self.assertIn(flag, args)
 
 
 if __name__ == "__main__":

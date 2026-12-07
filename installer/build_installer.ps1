@@ -29,17 +29,22 @@ if (-not (Test-Path $runtime)) {
 }
 
 $isccCandidates = @(
+    "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe",
     "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe",
     "$env:ProgramFiles\Inno Setup 6\ISCC.exe"
 )
 $iscc = $isccCandidates | Where-Object { Test-Path $_ } | Select-Object -First 1
 if (-not $iscc) {
-    throw "Inno Setup 6 not found. Install from https://jrsoftware.org/isinfo.php"
+    throw "Inno Setup 6.7 not found. Install the version in installer\windows\installer.json"
 }
 
 Write-Host "==> Update zip..." -ForegroundColor Cyan
 & python (Join-Path $Root "installer\pack_update_zip.py")
 if ($LASTEXITCODE -ne 0) { throw "update zip failed" }
+
+Write-Host "==> Setup pictures..." -ForegroundColor Cyan
+& python (Join-Path $Root "installer\windows\make_installer_art.py")
+if ($LASTEXITCODE -ne 0) { throw "installer pictures failed" }
 
 Write-Host "==> Inno Setup v$version..." -ForegroundColor Cyan
 & $iscc "/DMyAppVersion=$version" (Join-Path $Root "installer\Tuyi_Setup.iss")

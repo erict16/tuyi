@@ -176,6 +176,16 @@ class NativeBridge:
     def set_chrome_theme(self, dark: bool = False) -> dict:
         return apply_chrome_theme(dark)
 
+    def get_app_icon(self) -> dict:
+        from desktop import app_icon
+
+        return {"icon": app_icon.picked(), "icons": list(app_icon.ICONS)}
+
+    def set_app_icon(self, name: str = "") -> dict:
+        from desktop import app_icon
+
+        return app_icon.set_icon(str(name or ""))
+
     def open_url(self, url: str) -> dict:
         if not url or not url.startswith(("https://", "http://")):
             return {"error": "无效链接"}

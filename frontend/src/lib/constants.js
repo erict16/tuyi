@@ -40,6 +40,16 @@ export const THEMES = [
 ];
 
 export const THEME_KEY = "tuyi-theme";
+
+// tools/make_icons.py makes app-icons/<id>.png; the first is the app's own.
+export const APP_ICONS = [
+  ["blueprint", "蓝图"],
+  ["cream", "米色"],
+  ["bold", "撞色"],
+  ["folder", "文件夹"],
+];
+
+export const ICON_KEY = "tuyi-icon";
 export const PREFS_KEY = "tuyi-prefs";
 export const RAIL_KEY = "tuyi-rail";
 

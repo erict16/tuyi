@@ -430,12 +430,17 @@ class PlatformCompatibilityTests(unittest.TestCase):
         self.assertIn("prefers-reduced-motion", css)
 
     def test_windows_setup_lets_user_pick_folder(self):
-        iss = (Path(__file__).resolve().parents[1] / "installer" / "Tuyi_Setup.iss").read_text(encoding="utf-8")
-        self.assertIn("DisableDirPage=no", iss)
+        iss = (Path(__file__).resolve().parents[1] / "installer" / "Tuyi_Setup.iss").read_text(encoding="utf-8-sig")
+        # GlintMail-style one-page Setup: the folder is changed from the first page (更改…), not a page of its own
         self.assertIn("UsePreviousAppDir=yes", iss)
-        self.assertIn("PrivilegesRequiredOverridesAllowed=dialog", iss)
         self.assertIn("PrivilegesRequired=lowest", iss)
-        self.assertNotIn("DisableDirPage=yes", iss)
+        self.assertIn("BrowseForFolder", iss)
+        self.assertIn("zh.Change=更改…", iss)
+        # the in-app update: Setup waits for the app, installs silently and opens the new version
+        self.assertIn("{param:waitpid|0}", iss)
+        self.assertIn("{param:relaunch|0}", iss)
+        self.assertIn("{{B3F91C4A-2D7E-4A18-9C55-8E1D0A7B6F32}", iss)
+        self.assertIn("OutputBaseFilename=Tuyi_v{#MyAppVersion}_Setup", iss)
         from backend.updates import copy_payload, install_dir, launch_path, windows_helper_text
         with tempfile.TemporaryDirectory() as tmp:
             dest = Path(tmp) / "D_drive" / "Tuyi"
