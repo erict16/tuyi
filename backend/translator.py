@@ -4,10 +4,6 @@ import re
 import time
 import os
 import sys
-import json
-import threading
-import queue
-import urllib.request
 from datetime import datetime
 from pathlib import Path
 
@@ -30,14 +26,8 @@ def _print_safe(text: str) -> None:
     sys.stdout.write(payload.decode(encoding, errors="replace"))
 
 
-try:  # The removed legacy GUI is retained only for config compatibility tests.
-    import tkinter as tk
-    from tkinter import ttk, filedialog, messagebox
-except ImportError:  # Homebrew Python on macOS does not include Tk by default.
-    tk = ttk = filedialog = messagebox = None
-
 from backend.language_assets import LanguageAssets
-from backend.storage import atomic_output_path, atomic_write_json
+from backend.storage import atomic_output_path
 from backend.text_cleaning import TextCleaner
 
 try:
@@ -45,9 +35,7 @@ try:
 except ImportError:
     winreg = None
 
-from backend.app_meta import APP_VERSION, CONFIG_PATH as TUYI_CONFIG_PATH, migrate_user_data
 
-migrate_user_data()
 from backend.languages import mode_key, split_mode, language_name
 from backend.mtext_runs import map_translatable
 from backend.providers.azure import AzureFreeQuotaExceededError, AzureTranslator
@@ -73,23 +61,34 @@ def decode_oda_mbcs_escapes(value: str) -> str:
             return match.group(0)
     return ODA_MBCS_ESCAPE_RE.sub(decode_match, str(value or ""))
 
-def resource_path(relative_path):
-    """
-    获取资源文件路径，兼容开发环境和 PyInstaller 打包后的路径。
-    """
-    try:
-        base_path = sys._MEIPASS  # PyInstaller 临时目录
-    except AttributeError:
-        base_path = Path(__file__).resolve().parents[1]
-    return os.path.join(base_path, relative_path)
-
 def load_yaml_data(filename):
-    full_path = resource_path(filename)
-    if os.path.exists(full_path):
-        with open(full_path, 'r', encoding='utf-8') as f:
-            return yaml.safe_load(f) or {}
+    from backend.config import resolve_glossary_dirs
+    for directory in resolve_glossary_dirs():
+        path = directory / Path(filename).name
+        if path.is_file():
+            return yaml.safe_load(path.read_text("utf-8")) or {}
     return {}
 
+
+BUILTIN_GLOSSARIES = {
+    "zh_to_fr": ("glossaries/translation_context.yaml", "context_zh_to_fr"),
+    "fr_to_zh": ("glossaries/translation_context_fr_to_zh.yaml", "context_fr_to_zh"),
+    "zh_to_en": ("glossaries/translation_context_zh_to_en.yaml", "context_zh_to_en"),
+    "en_to_zh": ("glossaries/translation_context_en_to_zh.yaml", "context_en_to_zh"),
+}
+
+
+def builtin_terms() -> list[dict]:
+    """Expose the shipped YAML glossary as a read-only asset list."""
+    entries = []
+    for mode, (filename, key) in BUILTIN_GLOSSARIES.items():
+        if mode == "zh_to_en":
+            pairs = merged_zh_to_en_context().items()
+        else:
+            pairs = (load_yaml_data(filename).get(key) or {}).items()
+        for index, (source, target) in enumerate(pairs):
+            entries.append({"id": f"{mode}:{index}", "scope": "builtin", "mode": mode, "source": source, "target": target, "layer_contains": ""})
+    return entries
 
 CJK_GAP_RE = re.compile(r"(?<=[\u3400-\u9fff])\s+(?=[\u3400-\u9fff])")
 
@@ -361,7 +360,6 @@ def pick_available_font():
     return "Arial"  # 默认 fallback
 
 
-CONFIG_PATH = str(TUYI_CONFIG_PATH)
 OUTPUT_PREFIXES = {
     "zh_to_fr": "fr",
     "fr_to_zh": "zh",
@@ -416,7 +414,7 @@ class CADChineseTranslator:
         self.use_glossary = True
         self.default_font = pick_available_font()
         self.log_callback = log_callback
-        self.deepl_api_key = os.environ.get("DEEPL_API_KEY")
+        self._deepl_api_key = ""
         self.deepl_translator = None
         self.translation_provider = "deepl"
         self.azure_translator = None
@@ -468,12 +466,6 @@ class CADChineseTranslator:
             config['glossary'] = {
                 term.casefold(): translation for term, translation in config['context'].items()
             }
-        if self.deepl_api_key:
-            try:
-                self.deepl_translator = deepl.Translator(self.deepl_api_key)
-                self.safe_log(" DeepL 引擎初始化成功")
-            except Exception:
-                self.safe_log(" DeepL 初始化失败")
     @property
     def deepl_api_key(self):
         return self._deepl_api_key
@@ -505,7 +497,7 @@ class CADChineseTranslator:
 
     def configure_deepl(self, key):
         self.translation_provider = "deepl"
-        self.deepl_api_key = (key or "").strip()
+        self._deepl_api_key = (key or "").strip()
         self.mt_provider = DeepLProvider(self.deepl_api_key) if self.deepl_api_key else None
 
     def configure_openai(self, key, base_url="", model=""):
@@ -529,35 +521,27 @@ class CADChineseTranslator:
         ollama_host="",
         ollama_model="",
     ):
-        provider = (provider or "deepl").strip() or "deepl"
-        self.mt_provider = None
-        self.azure_translator = None
-        self.deepl_translator = None
+        from backend.config import environment, validate_provider_offline
+
+        env = environment()
+        provider = (provider or "deepl").strip().lower()
+        host = ollama_host or env.get("ollama_host", "")
+        base = openai_base or env.get("openai_base", "")
+        validate_provider_offline(provider, openai_base=base, ollama_host=host)
+        self.translation_provider = provider
+        self.mt_provider = self.azure_translator = self.deepl_translator = None
         if provider == "azure":
-            if azure_key.strip():
-                self.configure_azure(azure_key, azure_region)
-            else:
-                self.translation_provider = "azure"
-            return
-        if provider == "openai":
-            from backend.providers.openai_compat import openai_reachable
-
-            if openai_key.strip() and openai_base.strip() and openai_reachable(openai_base):
-                self.configure_openai(openai_key, openai_base, openai_model)
-            else:
-                self.translation_provider = "openai"
-            return
-        if provider == "ollama":
+            self.configure_azure(azure_key.strip() or env.get("azure_key", ""),
+                                 azure_region or env.get("azure_region", ""))
+        elif provider == "openai" and base:
+            self.configure_openai(openai_key.strip() or env.get("openai_key", ""), base,
+                                  openai_model or env.get("openai_model", ""))
+        elif provider == "ollama":
             from backend.providers.ollama import ollama_reachable
-
-            self.configure_ollama(ollama_host, ollama_model)
-            if not ollama_reachable(ollama_host):
-                self.mt_provider = None
-            return
-        if deepl_key.strip():
-            self.configure_deepl(deepl_key)
-        else:
-            self.translation_provider = "deepl"
+            if ollama_reachable(host):
+                self.configure_ollama(host, ollama_model or env.get("ollama_model", ""))
+        elif provider == "deepl":
+            self.configure_deepl(deepl_key.strip() or env.get("deepl_key", ""))
 
     def configure_language_assets(self, project_package_path=""):
         self.project_package_path = project_package_path or ""
@@ -1567,484 +1551,3 @@ class CADChineseTranslator:
             raise ValueError("文件保存失败") from None
 
         self.safe_log("🎉 全部任务完成！")
-
-    # 注意：你原来的 clean_all_entities 和 write_back_translation 保持不变即可
-    # 只要它们能正确处理 entity 对象，无论这个 entity 来自模型空间还是块，操作都是一样的。
-
-# GUI类保持不变，只需要更新版本号
-class CADTranslatorGUI:
-    def __init__(self):
-        self.log_text = None
-        self.root = tk.Tk()
-        self.root.title(f"Honsen CAD中法英互译工具 v{APP_VERSION}")
-        self.root.geometry("850x750")
-        self.root.resizable(True, True)
-        self.cleaner = TextCleaner()
-        try:
-            icon_path = resource_path("ico.ico")
-            self.root.iconbitmap(icon_path)
-        except:
-            pass  # 如果图标文件不存在，忽略错误
-        self.deepl_key = tk.StringVar()
-        # 日志队列
-        self.log_queue = queue.Queue()
-        
-        # 变量
-        self.input_file = tk.StringVar()
-        self.output_dir = tk.StringVar()
-        now = datetime.now()
-        default_filename = f"translated_cad_{now.strftime('%Hh%M_%d-%m-%y')}"
-        self.output_name = tk.StringVar(value=default_filename)
-        self.translate_blocks = tk.BooleanVar(value=False)  # 默认不翻译块内文字
-        self.translation_mode = tk.StringVar(value='zh_to_fr')  # 默认中文→法语
-        self._save_job = None
-        self.setup_ui()
-        self.load_api_keys()
-        self.check_log_queue()
-    def _create_translator(self):
-        translator = CADChineseTranslator(log_callback=self.log_message)
-        translator.deepl_api_key = self.deepl_key.get().strip()
-        return translator
-    def safe_text_for_tkinter(self, text):
-        """
-        过滤超出tkinter支持范围的Unicode字符
-        tkinter在某些版本中不支持U+FFFF以上的字符（如emoji）
-        """
-        if not text:
-            return ""
-        
-        safe_chars = []
-        for char in text:
-            # 过滤超出BMP（基本多文种平面）的字符
-            if ord(char) <= 0xFFFF:
-                safe_chars.append(char)
-            else:
-                # 将不支持的字符替换为方括号描述
-                char_name = f"[U+{ord(char):04X}]"
-                safe_chars.append(char_name)
-        
-        return ''.join(safe_chars)
-        
-    def setup_ui(self):
-        # 主容器
-        self.root.protocol("WM_DELETE_WINDOW", self.on_close)
-        
-        # 创建标签页控件
-        self.notebook = ttk.Notebook(self.root)
-        self.notebook.pack(fill='both', expand=True, padx=10, pady=10)
-        
-        # 创建翻译功能页面
-        self.translation_frame = ttk.Frame(self.notebook)
-        self.notebook.add(self.translation_frame, text='翻译功能')
-        
-        # 创建版本日志页面
-        self.changelog_frame = ttk.Frame(self.notebook)
-        self.notebook.add(self.changelog_frame, text='版本更新日志')
-        
-        # 设置翻译功能页面
-        self.setup_translation_tab()
-        
-        # 设置版本日志页面
-        self.setup_changelog_tab()
-        
-    def setup_translation_tab(self):
-        main_frame = ttk.Frame(self.translation_frame, padding="10")
-        main_frame.pack(fill='both', expand=True)
-        main_frame.columnconfigure(1, weight=1)
-        main_frame.rowconfigure(7, weight=1)
-
-        title_label = tk.Label(main_frame, text=f"Honsen CAD 中法英互译工具 v{APP_VERSION}\n支持 DXF / DWG（DWG 需 ODA File Converter）",
-                            font=('宋体', 16, 'bold'))
-        title_label.grid(row=0, column=0, columnspan=3, pady=(0, 20))
-
-        ttk.Label(main_frame, text="选择 CAD 文件:").grid(row=1, column=0, sticky=tk.W, pady=5)
-        ttk.Entry(main_frame, textvariable=self.input_file, width=50).grid(
-            row=1, column=1, sticky=(tk.W, tk.E), pady=5, padx=(5, 5))
-        ttk.Button(main_frame, text="浏览", command=self.browse_input_file).grid(row=1, column=2, pady=5)
-
-        ttk.Label(main_frame, text="输出目录:").grid(row=2, column=0, sticky=tk.W, pady=5)
-        ttk.Entry(main_frame, textvariable=self.output_dir, width=50).grid(
-            row=2, column=1, sticky=(tk.W, tk.E), pady=5, padx=(5, 5))
-        ttk.Button(main_frame, text="浏览", command=self.browse_output_dir).grid(row=2, column=2, pady=5)
-
-        ttk.Label(main_frame, text="输出文件名:").grid(row=3, column=0, sticky=tk.W, pady=5)
-        name_frame = ttk.Frame(main_frame)
-        name_frame.grid(row=3, column=1, sticky=(tk.W, tk.E), pady=5, padx=(5, 5))
-        name_frame.columnconfigure(0, weight=1)
-        ttk.Entry(name_frame, textvariable=self.output_name).grid(row=0, column=0, sticky=(tk.W, tk.E), padx=(0, 5))
-        self.output_ext_label = ttk.Label(name_frame, text=".dxf")
-        self.output_ext_label.grid(row=0, column=1)
-
-        options_api_container = ttk.Frame(main_frame)
-        options_api_container.grid(row=4, column=0, columnspan=3, sticky=(tk.W, tk.E), pady=10)
-        options_api_container.columnconfigure(0, weight=1)
-        options_api_container.columnconfigure(1, weight=1)
-
-        options_frame = ttk.LabelFrame(options_api_container, text="翻译选项", padding="10")
-        options_frame.grid(row=0, column=0, sticky=(tk.N, tk.EW), padx=(0, 10))
-
-        ttk.Label(options_frame, text="翻译模式:").grid(row=0, column=0, sticky=tk.W, pady=5)
-        mode_frame = ttk.Frame(options_frame)
-        mode_frame.grid(row=0, column=1, sticky=(tk.W, tk.E), padx=(10, 0))
-        for column, (label, value) in enumerate((
-            ("中文→法语", "zh_to_fr"), ("法语→中文", "fr_to_zh"),
-            ("中文→英语", "zh_to_en"), ("英语→中文", "en_to_zh"),
-        )):
-            ttk.Radiobutton(
-                mode_frame, text=label, variable=self.translation_mode, value=value,
-                command=self._update_output_name_prefix,
-            ).grid(row=column // 2, column=column % 2, sticky=tk.W, padx=(0, 15), pady=2)
-
-        ttk.Checkbutton(options_frame, text="翻译CAD块(Block)内的文字", variable=self.translate_blocks).grid(row=1, column=0, columnspan=2, sticky=tk.W, pady=(10, 0))
-        note_label = tk.Label(options_frame, text="注意：勾选后将翻译所有块定义（含未使用的标准符号块）", font=('宋体', 9), fg='gray')
-        note_label.grid(row=2, column=0, columnspan=2, sticky=tk.W, pady=(5, 0))
-        mleader_note = tk.Label(
-            options_frame,
-            text="图框/标题栏文字会自动从块引用中提取，无需勾选",
-            font=('宋体', 9),
-            fg='gray',
-        )
-        mleader_note.grid(row=3, column=0, columnspan=2, sticky=tk.W, pady=(2, 0))
-
-        api_frame = ttk.LabelFrame(options_api_container, text="DeepL API Key", padding="10")
-        api_frame.grid(row=0, column=1, sticky=(tk.N, tk.EW))
-        ttk.Label(api_frame, text="API Key:").grid(row=0, column=0, sticky=tk.W, pady=3)
-        ttk.Entry(api_frame, textvariable=self.deepl_key, width=40, show="*").grid(
-            row=0, column=1, sticky=(tk.W, tk.E), padx=5
-        )
-        api_note = tk.Label(api_frame, text="翻译需联网并配置有效的 DeepL API Key", font=('宋体', 9), fg='gray')
-        api_note.grid(row=1, column=0, columnspan=2, sticky=tk.W, pady=(5, 0))
-        self.deepl_key.trace_add("write", lambda *args: self.save_api_keys())
-
-        # 添加按钮组到 api_frame 下方
-        style = ttk.Style()
-        style.configure("Big.TButton", font=("Microsoft YaHei", 12, "bold"))
-
-        button_frame = ttk.Frame(api_frame)
-        button_frame.grid(row=2, column=0, columnspan=2, pady=(12, 0), sticky=tk.W)
-
-        self.start_button = ttk.Button(
-            button_frame, text="开始翻译", command=self.start_translation, style="Big.TButton"
-        )
-        self.start_button.pack(side=tk.LEFT, padx=(0, 10), ipady=4)
-
-        ttk.Button(button_frame, text="清除日志", command=self.clear_log).pack(side=tk.LEFT)
-
-
-        self.progress = ttk.Progressbar(main_frame, mode='indeterminate')
-        self.progress.grid(row=6, column=0, columnspan=3, sticky=(tk.W, tk.E), pady=10)
-
-        log_frame = ttk.LabelFrame(main_frame, text="实时日志", padding="5")
-        log_frame.grid(row=7, column=0, columnspan=3, sticky=(tk.W, tk.E, tk.N, tk.S), pady=10)
-        log_frame.columnconfigure(0, weight=1)
-        log_frame.rowconfigure(0, weight=1)
-        main_frame.rowconfigure(7, weight=1)
-        font = pick_available_font()
-        self.log_text = tk.Text(log_frame, height=15, wrap=tk.WORD, font=(font, 11))
-        scrollbar = ttk.Scrollbar(log_frame, orient=tk.VERTICAL, command=self.log_text.yview)
-        self.log_text.configure(yscrollcommand=scrollbar.set)
-        self.log_text.grid(row=0, column=0, sticky=(tk.W, tk.E, tk.N, tk.S))
-        scrollbar.grid(row=0, column=1, sticky=(tk.N, tk.S))
-
-        self.status_var = tk.StringVar(value="就绪")
-        status_bar = ttk.Label(main_frame, textvariable=self.status_var, relief=tk.SUNKEN)
-        status_bar.grid(row=8, column=0, columnspan=3, sticky=(tk.W, tk.E), pady=(10, 0))
-
-        footer_frame = ttk.Frame(main_frame)
-        footer_frame.grid(row=9, column=0, columnspan=3, pady=(10, 5), sticky=(tk.W, tk.E))
-        footer_frame.columnconfigure((0, 1, 2), weight=1)
-        ttk.Label(footer_frame, text="作者: Etienne").grid(row=0, column=0, sticky=tk.W)
-        ttk.Label(footer_frame, text="邮箱：etn@live.com").grid(row=0, column=1, sticky=tk.EW)
-        ttk.Label(footer_frame, text="翻译完需要打开CAD调整文字位置").grid(row=0, column=2, sticky=tk.E)
-
-    def setup_changelog_tab(self):
-        """设置版本更新日志标签页，内容读取自 changelog.json 文件"""
-        changelog_main_frame = ttk.Frame(self.changelog_frame, padding="15")
-        changelog_main_frame.pack(fill='both', expand=True)
-
-        # 标题
-        title_frame = ttk.Frame(changelog_main_frame)
-        title_frame.pack(fill='x', pady=(0, 20))
-
-        title_label = tk.Label(title_frame, text="CAD中法互译工具", 
-                            font=('Microsoft YaHei', 18, 'bold'))
-        title_label.pack()
-
-        subtitle_label = tk.Label(title_frame, text="版本更新历史", 
-                                font=('Microsoft YaHei', 12), fg='gray')
-        subtitle_label.pack()
-
-        # 创建滚动文本区域
-        text_frame = ttk.Frame(changelog_main_frame)
-        text_frame.pack(fill='both', expand=True)
-        text_frame.columnconfigure(0, weight=1)
-        text_frame.rowconfigure(0, weight=1)
-
-        # 文本框和滚动条
-        self.changelog_text = tk.Text(text_frame, wrap=tk.WORD, font=('Consolas', 10), 
-                                    bg='#f8f9fa', fg='#333333', padx=15, pady=15)
-        changelog_scrollbar = ttk.Scrollbar(text_frame, orient=tk.VERTICAL, command=self.changelog_text.yview)
-        self.changelog_text.configure(yscrollcommand=changelog_scrollbar.set)
-
-        self.changelog_text.grid(row=0, column=0, sticky=(tk.W, tk.E, tk.N, tk.S))
-        changelog_scrollbar.grid(row=0, column=1, sticky=(tk.N, tk.S))
-
-        # 从资源路径加载 changelog（兼容打包后的 exe）
-        changelog_path = resource_path("changelog.json")
-        try:
-            with open(changelog_path, 'r', encoding='utf-8') as f:
-                changelog_data = json.load(f)
-
-            content_lines = []
-            for entry in changelog_data.get("changelog", []):
-                version = entry.get("version", "未知版本")
-                date = entry.get("date", "")
-                title = entry.get("title", "")
-                content_lines.append(f"版本 {version} - {date} {title}".strip())
-                content_lines.append("=" * 80)
-                content_lines.extend(entry.get("content", []))
-                content_lines.append("")  # 空行分隔
-
-            final_text = '\n'.join(content_lines).strip()
-            self.changelog_text.insert('1.0', self.safe_text_for_tkinter(final_text))
-            self.changelog_text.config(state='disabled')
-        except Exception as e:
-            self.changelog_text.insert('1.0', f"无法加载更新日志文件: {e}")
-
-        # 底部信息
-        bottom_frame = ttk.Frame(changelog_main_frame)
-        bottom_frame.pack(fill='x', pady=(15, 0))
-
-        info_label = tk.Label(bottom_frame, 
-                            text=f"© 2025 Honsen - CAD中法英互译工具 v{APP_VERSION}",
-                            font=('Microsoft YaHei', 9), fg='gray')
-        info_label.pack()
-    def browse_input_file(self):
-        filename = filedialog.askopenfilename(
-            title="选择 CAD 文件",
-            filetypes=[
-                ("CAD files", "*.dxf;*.dwg"),
-                ("DXF files", "*.dxf"),
-                ("DWG files", "*.dwg"),
-                ("All files", "*.*"),
-            ],
-        )
-        if filename:
-            self.input_file.set(filename)
-
-            # 自动设置输出目录为输入文件所在目录
-            if not self.output_dir.get():
-                self.output_dir.set(os.path.dirname(filename))
-
-            # 自动根据选择的文件名和翻译模式设置输出名
-            base_name = os.path.splitext(os.path.basename(filename))[0]
-            out_ext = os.path.splitext(filename)[1].lower() or ".dxf"
-            if hasattr(self, "output_ext_label"):
-                self.output_ext_label.config(text=out_ext)
-            now = datetime.now()
-            timestamp = now.strftime('%Hh%M_%d-%m-%y')
-            
-            self.output_name.set(f"{output_prefix(self.translation_mode.get())}_{base_name}_{timestamp}")
-
-    def _update_output_name_prefix(self):
-        name = self.output_name.get().strip()
-        if not name:
-            return
-        prefix = output_prefix(self.translation_mode.get())
-        if re.match(r"^(fr|zh|en)_", name):
-            name = re.sub(r"^(fr|zh|en)_", f"{prefix}_", name)
-        else:
-            name = f"{prefix}_{name}"
-        self.output_name.set(name)
-    
-    def browse_output_dir(self):
-        directory = filedialog.askdirectory(title="选择输出目录")
-        if directory:
-            self.output_dir.set(directory)
-    def log_message(self, message, level="INFO"):
-        """将日志放入队列，由主线程 check_log_queue 写入 UI（线程安全）"""
-        try:
-            if hasattr(self, 'translator') and hasattr(self.translator, 'cleaner'):
-                cleaned = self.translator.cleaner.clean_for_log(message)
-            else:
-                cleaned = self.cleaner.clean_for_log(str(message))
-            safe_message = self.safe_text_for_tkinter(cleaned)
-            self.log_queue.put(safe_message)
-        except Exception as e:
-            print("[日志处理异常]:", e)
-            print("原始内容:", repr(message))
-    def on_close(self):
-        """窗口关闭时安全退出"""
-        self.root.quit()
-        self.root.destroy()
-
-    def check_log_queue(self):
-        """检查日志队列并更新UI（含异常处理）"""
-        try:
-            while True:
-                message = self.log_queue.get_nowait()
-                if isinstance(message, str):  # 防御式检查
-                    # 使用安全文本处理
-                    safe_message = self.safe_text_for_tkinter(message)
-                    self.log_text.insert(tk.END, safe_message + "\n")
-                    self.log_text.see(tk.END)
-        except queue.Empty:
-            pass
-        except Exception as e:
-            import traceback
-            print("日志处理异常:")
-            traceback.print_exc()
-        finally:
-            if hasattr(self, 'root') and self.root.winfo_exists():
-                self.root.after(100, self.check_log_queue)
-
-    def clear_log(self):
-        """清除日志内容"""
-        self.log_text.delete(1.0, tk.END)
-    
-    def validate_inputs(self):
-        if not self.input_file.get():
-            messagebox.showerror("错误", "请选择输入文件")
-            return False
-        
-        if not os.path.exists(self.input_file.get()):
-            messagebox.showerror("错误", "输入文件不存在")
-            return False
-        
-        if not self.input_file.get().lower().endswith(('.dxf', '.dwg')):
-            messagebox.showerror("错误", "请选择 DXF 或 DWG 文件")
-            return False
-        if self.input_file.get().lower().endswith('.dwg'):
-            from backend.cad import dwg_unavailable_message, odafc_available
-            if not odafc_available():
-                messagebox.showerror("无法处理 DWG", dwg_unavailable_message())
-                return False
-        
-        if not self.output_dir.get():
-            messagebox.showerror("错误", "请选择输出目录")
-            return False
-        
-        if not os.path.exists(self.output_dir.get()):
-            messagebox.showerror("错误", "输出目录不存在")
-            return False
-        
-        if not self.output_name.get().strip():
-            messagebox.showerror("错误", "请输入输出文件名")
-            return False
-
-        if not self.deepl_key.get().strip():
-            messagebox.showerror("错误", "请配置 DeepL API Key")
-            return False
-        
-        return True
-
-    # 加载和保存 API Key
-    def load_api_keys(self):
-        """从本地配置文件加载 API Key"""
-        if os.path.exists(CONFIG_PATH):
-            try:
-                with open(CONFIG_PATH, 'r', encoding='utf-8') as f:
-                    config = json.load(f)
-                    self.deepl_key.set(config.get("deepl_key", ""))
-                    self.log_message(" 已加载保存的 DeepL API Key")
-            except Exception as e:
-                self.log_message(f" 加载配置失败: {e}")
-
-    def save_api_keys(self):
-        """防抖保存 API Key，避免每次按键都写盘"""
-        if not hasattr(self, 'root'):
-            return
-        if self._save_job:
-            self.root.after_cancel(self._save_job)
-        self._save_job = self.root.after(800, self._save_api_keys_impl)
-
-    def _save_api_keys_impl(self):
-        self._save_job = None
-        try:
-            config = {}
-            if os.path.exists(CONFIG_PATH):
-                with open(CONFIG_PATH, 'r', encoding='utf-8') as f:
-                    config = json.load(f)
-            config["deepl_key"] = self.deepl_key.get().strip()
-            atomic_write_json(CONFIG_PATH, config)
-        except Exception as e:
-            self.log_message(f" 保存配置失败: {e}")
-    
-    
-    def start_translation(self):
-        if not self.validate_inputs():
-            return
-        if not self.check_internet_connection():
-            messagebox.showerror("网络错误", " 无法连接网络，请检查您的网络连接后重试。")
-            self.log_message(" 网络中断，翻译终止")
-            self.status_var.set("网络中断，已取消")
-            self.progress.stop()
-            self.start_button.config(state='normal')
-            return
-        self.translator = self._create_translator()
-        if not self.translator.deepl_translator:
-            messagebox.showerror("错误", "DeepL 初始化失败，请检查 API Key 是否有效")
-            return
-        # 禁用开始按钮
-        self.start_button.config(state='disabled')
-        self.progress.start()
-        self.status_var.set("翻译中...")
-        
-        # 构建输出文件路径（扩展名与输入一致）
-        from backend.cad import analyze_source, output_path_for
-
-        try:
-            meta = analyze_source(self.input_file.get())
-            output_file = output_path_for(
-                meta, self.output_dir.get(), self.output_name.get().strip(),
-                mode=self.translation_mode.get(),
-            )
-        except ValueError:
-            output_file = os.path.join(
-                self.output_dir.get(),
-                self.output_name.get().strip() + ".dxf",
-            )
-        
-        # 在新线程中执行翻译
-        def translation_thread():
-            try:
-                self.translator.translate_cad_file(
-                    self.input_file.get(),
-                    output_file,
-                    self.translation_mode.get(),
-                    self.translate_blocks.get(),
-                )
-                self.root.after(0, self.translation_complete, True, "翻译完成！")
-            except Exception:
-                import traceback
-                err = traceback.format_exc()
-                error_msg = f"翻译失败: {self.translator.cleaner.safe_utf8(err)}"
-                self.log_message(error_msg)
-                self.root.after(0, self.translation_complete, False, error_msg)
-
-        thread = threading.Thread(target=translation_thread, daemon=True)
-        thread.start()
-    
-    def translation_complete(self, success, message):
-        self.progress.stop()
-        self.start_button.config(state='normal')
-        
-        if success:
-            self.status_var.set("完成")
-            messagebox.showinfo("成功", message)
-            self.log_message("=" * 50)
-        else:
-            self.status_var.set("失败")
-            safe = self.safe_text_for_tkinter(str(message))
-            messagebox.showerror("错误", safe)
-            self.log_message(f"ERROR: {safe}")
-
-    def check_internet_connection(self, url='http://www.baidu.com', timeout=3):
-        try:
-            urllib.request.urlopen(url, timeout=timeout)
-            return True
-        except Exception:
-            return False
-
-    def run(self):
-        self.root.mainloop()

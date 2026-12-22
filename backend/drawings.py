@@ -47,7 +47,7 @@ ENGINE_KEYS = (
     "ollama_host",
     "ollama_model",
 )
-# 常规处理 defaults (App.jsx params + filters).
+# Default CLI scan, retaining duplicate entities for write-back.
 REGULAR_EXTRACT = {
     "include_blocks": True,
     "include_model": True,
@@ -447,6 +447,7 @@ def extract_preview(
     include_locked: bool = False,
     include_off: bool = False,
     enable_v02: bool = False,
+    inspect="", strict_blocks=False, layers=(), exclude_layers=(), include_dims=True, include_tables=True,
     skip_numbers: bool = False,
     skip_dupes: bool = False,
     skip_nonsource: bool = False,
@@ -490,7 +491,15 @@ def extract_preview(
             ):
                 continue
             location = item.get("location") or ""
+            if strict_blocks and not include_blocks and ("|块:" in location or location.startswith(("*D", "*T"))):
+                continue
             layer = _as_text(item.get("layer"), "0")
+            if (layers and layer not in layers) or layer in exclude_layers:
+                continue
+            if not include_tables and (kind == "ACAD_TABLE" or location.upper().startswith("*T")):
+                continue
+            if not include_dims and (kind == "DIMENSION" or location.upper().startswith("*D")):
+                continue
             duplicate = source in seen
             if not duplicate:
                 seen[source] = index
@@ -526,7 +535,16 @@ def extract_preview(
         for index, row in enumerate(rows):
             row["id"] = index
         seen = {row["source"]: index for index, row in enumerate(rows) if not row.get("duplicate")}
-    return {"path": path, "count": len(rows), "unique": len(seen), "items": rows}
+        extra = {}
+        if inspect:
+            from backend.verify import warnings_for, label_geometry
+            proxies, refs = warnings_for(doc, path, split_mode(mode)[0])
+            if inspect == "verify":
+                from backend.verify import visible_rows
+                rows = visible_rows(doc, rows)
+            extra = dict(proxy_warnings=proxies, xrefs=refs,
+                         layout_collisions=label_geometry(doc, rows, inspect == "verify"))
+    return {**extra, "path": path, "count": len(rows), "unique": len(seen), "items": rows}
 
 
 def _plain_mtext(value: str) -> str:
@@ -682,6 +700,7 @@ def writeback_rows(
     output_name: str = "",
     mode: str = "zh_to_en",
     include_blocks: bool = False,
+    enable_v02: bool = True,
     style: str = "纯译文",
 ) -> dict:
     if not path or not os.path.isfile(path):
@@ -693,7 +712,7 @@ def writeback_rows(
     def _should_write(item: dict) -> bool:
         if not (item.get("target") or "").strip():
             return False
-        # The desktop grid marks rows the user unticked, including single copies.
+        # Explicit exclusions take precedence over duplicate propagation.
         if item.get("excluded"):
             return False
         if item.get("selected", True):
@@ -712,7 +731,7 @@ def writeback_rows(
         output_name = f"{output_prefix(mode)}_{Path(path).stem}"
     output_file = output_path_for(meta, output_dir, output_name.strip(), mode=mode)
     translator = CADChineseTranslator()
-    translator.enable_v02_entities = False
+    translator.enable_v02_entities = enable_v02
 
     def log(message, level="INFO"):
         _ = level
@@ -860,11 +879,12 @@ def translate_drawing(
     engine: dict | None = None,
     style: str = "纯译文",
     builtin_glossary: str = "all",
+    **filters,
 ) -> dict:
     """Open → extract → glossary-first translate → write-back. Same as 常规 写回."""
     split_mode(mode)
     engine = engine or {}
-    preview = extract_preview(path, mode=mode, **REGULAR_EXTRACT)
+    preview = extract_preview(path, mode=mode, **{**REGULAR_EXTRACT, **filters})
     translated = translate_rows(
         preview["items"],
         mode=mode,
@@ -1292,6 +1312,10 @@ def _plot_config(appearance: str):
     return Configuration()
 
 
+def _png_path(dest, index):
+    return dest.with_name(f"{dest.stem}-{index + 1}.png") if index else dest.with_suffix(".png")
+
+
 def export_pdf(
     path: str,
     output_path: str = "",
@@ -1299,6 +1323,7 @@ def export_pdf(
     *,
     style: str = "纯译文",
     items=None,
+    png_dpi=0,
     appearance: str = "",
     paper: str = "a4",
 ) -> dict:
@@ -1319,20 +1344,21 @@ def export_pdf(
             _prepare_plot_text(doc)
             if style != "纯译文":
                 apply_pdf_style(doc, items or [], style)
-            page_count = _render_sheet_pdf(doc, frames, dest, appearance, paper)
+            page_count = _render_sheet_pdf(doc, frames, dest, appearance, paper, png_dpi)
         else:
             rewrite_shx_styles(doc)
             _prepare_plot_text(doc)
             if style != "纯译文":
                 apply_pdf_style(doc, items or [], style)
             pages = _layout_pages(doc, layout_name)
-            _render_pdf(pages, dest, appearance, paper)
+            _render_pdf(pages, dest, appearance, paper, png_dpi)
             page_count = len(pages)
     if not dest.is_file() or dest.stat().st_size < 8:
         raise RuntimeError("PDF 导出失败")
     return {
         "path": str(dest),
         "pages": page_count,
+        "png": [str(_png_path(dest, i)) for i in range(page_count)] if png_dpi else [],
         "bytes": dest.stat().st_size,
         "cad_path": str(path),
         "style": style,
@@ -1375,7 +1401,7 @@ def _fit_frame(ax, frame, page_w: float, page_h: float, facecolor: str) -> None:
     ax.set_facecolor(facecolor)
 
 
-def _render_sheet_pdf(doc, frames, dest: Path, appearance: str, paper: str) -> int:
+def _render_sheet_pdf(doc, frames, dest: Path, appearance: str, paper: str, png_dpi=0) -> int:
     import matplotlib
 
     matplotlib.use("Agg")
@@ -1390,7 +1416,7 @@ def _render_sheet_pdf(doc, frames, dest: Path, appearance: str, paper: str) -> i
     plot = _plot_config(appearance)
     try:
         with atomic_output_path(str(dest)) as temporary_output, PdfPages(temporary_output) as pdf:
-            for frame in frames:
+            for index, frame in enumerate(frames):
                 page_doc = frame_document(doc, frame)
                 layout = page_doc.modelspace() if page_doc is not None else doc.modelspace()
                 fig = plt.figure(figsize=(page_w, page_h), dpi=72, facecolor=facecolor)
@@ -1402,6 +1428,9 @@ def _render_sheet_pdf(doc, frames, dest: Path, appearance: str, paper: str) -> i
                 _plot_frontend()(ctx, backend, plot).draw_layout(layout, finalize=True, layout_properties=props)
                 _fit_frame(ax, frame, page_w, page_h, facecolor)
                 pdf.savefig(fig, facecolor=facecolor)
+                if png_dpi:
+                    with atomic_output_path(_png_path(dest, index)) as image:
+                        fig.savefig(image, dpi=png_dpi, facecolor=facecolor)
                 plt.close(fig)
     except (ValueError, RuntimeError):
         raise
@@ -1410,7 +1439,7 @@ def _render_sheet_pdf(doc, frames, dest: Path, appearance: str, paper: str) -> i
     return len(frames)
 
 
-def _render_pdf(layouts, dest: Path, appearance: str = "", paper: str = "a4") -> None:
+def _render_pdf(layouts, dest: Path, appearance: str = "", paper: str = "a4", png_dpi=0) -> None:
     import matplotlib
 
     matplotlib.use("Agg")
@@ -1426,7 +1455,7 @@ def _render_pdf(layouts, dest: Path, appearance: str = "", paper: str = "a4") ->
     plot = _plot_config(appearance)
     try:
         with atomic_output_path(str(dest)) as temporary_output, PdfPages(temporary_output) as pdf:
-            for layout in layouts:
+            for index, layout in enumerate(layouts):
                 fig = plt.figure(figsize=(page_w, page_h), dpi=dpi, facecolor=facecolor)
                 ax = fig.add_axes((0.04, 0.04, 0.92, 0.92))
                 ax.set_facecolor(facecolor)
@@ -1440,6 +1469,9 @@ def _render_pdf(layouts, dest: Path, appearance: str = "", paper: str = "a4") ->
                 )
                 _fit_sheet(ax, layout, page_w, page_h, facecolor)
                 pdf.savefig(fig, dpi=dpi, facecolor=facecolor)
+                if png_dpi:
+                    with atomic_output_path(_png_path(dest, index)) as image:
+                        fig.savefig(image, dpi=png_dpi, facecolor=facecolor)
                 plt.close(fig)
     except (ValueError, RuntimeError):
         raise
@@ -1501,3 +1533,98 @@ def print_pdf(pdf_path: str) -> dict:
             return {"ok": True, "path": pdf_path, "command": f"{binary} {pdf_path}"}
         last = _print_fail_message(result.stderr, result.stdout)
     return {"ok": False, "path": pdf_path, "message": last}
+
+
+def drawing_inputs(inputs):
+    """Yield absolute paths and their parent relative to the input directory."""
+    seen = set()
+    if isinstance(inputs, (str, Path)):
+        inputs = [inputs]
+    for raw in inputs:
+        root = Path(raw).expanduser().resolve()
+        if root.is_dir():
+            files = sorted(p for p in root.rglob("*") if p.is_file() and p.suffix.lower() in {".dwg", ".dxf"})
+        else:
+            files, root = [root], root.parent
+        for path in files:
+            if path not in seen:
+                seen.add(path)
+                yield str(path), path.parent.relative_to(root)
+    if not seen:
+        raise ValueError("没有找到 CAD 图纸")
+
+
+def extract_bundle(inputs, *, mode="zh_to_en", glossary="all", project_package_path="", **filters):
+    """One editable target per source, with every occurrence retained."""
+    entries = {}
+    proxies, xrefs, files = [], [], []
+    for path, _ in drawing_inputs(inputs):
+        preview = extract_preview(path, mode=mode, inspect="extract", **{**REGULAR_EXTRACT, **filters})
+        files.append(path)
+        proxies.extend(dict(w, file=path) for w in preview["proxy_warnings"])
+        xrefs.extend(dict(w, file=path) for w in preview["xrefs"])
+        for row in preview["items"]:
+            text = row["source"]
+            item = entries.setdefault(text, dict(source=text, target="", layer=row["layer"], occurrences=[]))
+            item["occurrences"].append(dict(file=path, **{k: row[k] for k in
+                ("handle", "field", "layer", "type", "location", "cell_width", "char_budget") if k in row}))
+            for key in ("cell_width", "char_budget"):
+                if key in row:
+                    item[key] = min(item.get(key, row[key]), row[key])
+    items = translate_rows(list(entries.values()), mode=mode, provider="off",
+                           project_package_path=project_package_path, builtin_glossary=glossary)["items"]
+    return dict(format="tuyi/v1", mode=mode, files=files, items=items, unique=len(items),
+                count=sum(len(i["occurrences"]) for i in items), proxy_warnings=proxies, xrefs=xrefs)
+
+
+def read_translation_map(path, mode="zh_to_en"):
+    import json
+    path = Path(path)
+    if path.suffix.lower() == ".xlsx":
+        rows = parse_table_payload(xlsx=path.read_bytes())
+    elif path.suffix.lower() == ".csv":
+        rows = parse_table_csv(path.read_text("utf-8-sig"))
+    else:
+        rows = json.loads(path.read_text("utf-8-sig"))
+        if isinstance(rows, dict):
+            rows = rows.get("items", rows.get("terms", rows))
+        if isinstance(rows, dict):
+            rows = [dict(source=k, target=v) for k, v in rows.items()]
+    if not isinstance(rows, list) or any(not isinstance(r, dict) or not isinstance(r.get("source"), str)
+                                         or not isinstance(r.get("target"), str) for r in rows):
+        raise ValueError("Invalid translation map")
+    return [r for r in rows if r["source"].strip() and r["target"].strip() and r.get("mode", mode) == mode]
+
+
+def apply_translation_map(path, map_file, *, mode="zh_to_en", output_dir="", output_name="",
+                          style="纯译文", translate_filename=False, preserve_tree=False):
+    if isinstance(path, (list, tuple)) or Path(path).is_dir():
+        return [apply_translation_map(p, map_file, mode=mode, style=style,
+                    output_dir=str(Path(resolve_output_dir(output_dir)) / rel) if preserve_tree else output_dir,
+                    translate_filename=translate_filename) for p, rel in drawing_inputs(path)]
+    path = str(path)
+    imported = read_translation_map(map_file, mode)
+    translations = {}
+    scoped = set()
+    for row in imported:
+        translations[row["source"]] = row["target"]
+        for occurrence in row.get("occurrences", []):
+            scoped.add((occurrence["file"], occurrence["handle"], occurrence["field"]))
+    filters = dict(REGULAR_EXTRACT)
+    original = str(Path(path).resolve())
+    restrict = any(f == original for f, _, _ in scoped)
+    if restrict:
+        filters.update(include_locked=True, include_off=True, include_frozen=True)
+    items = extract_preview(path, mode=mode, **filters)["items"]
+    for row in items:
+        if restrict and (original, row["handle"], row["field"]) not in scoped:
+            row["excluded"] = True
+            continue
+        row.update(target=translations.get(row["source"], ""), via="edit", selected=True)
+    if not output_name:
+        stem = Path(path).stem
+        if translate_filename:
+            stem = sanitize_filename_stem(_CJK_RUN.sub(lambda m: translations.get(m[0], m[0]), stem))
+        output_name = build_output_name(mode, stem, translate_filename=translate_filename)
+    return writeback_rows(path, items, output_dir=output_dir, output_name=output_name,
+                          style=style, mode=mode, include_blocks=True)

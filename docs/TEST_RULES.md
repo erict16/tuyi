@@ -1,5 +1,9 @@
 # Test rules
 
+For v0.4.0 run `python -m unittest discover -s tests`, build the wheel and check its CLI and bundled skill outside the checkout. Check DWG with an external ODA installation when available. The desktop checks below are historical.
+
+## Desktop archive
+
 Before merging, run these checks:
 
 1. Compile the Python modules containing translation, DWG conversion, and API logic.

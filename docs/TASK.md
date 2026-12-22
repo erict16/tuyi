@@ -1,5 +1,9 @@
 # English translation and glossary support
 
+Wave 1 of v0.4.0 replaces desktop processing with recursive CLI commands. See pypi.md for the agent workflow. The tasks below are historical.
+
+## Desktop archive
+
 Extend the CAD translator from Chinese ↔ French to Chinese ↔ English, with terminology that actually controls high-risk CAD labels.
 
 ## Deliverables

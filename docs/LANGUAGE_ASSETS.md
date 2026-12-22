@@ -1,6 +1,8 @@
 # 语言资产库
 
-软件将可编辑语言数据保存在本机的 `~/.cad_translator_language_assets.sqlite3`，不上传术语、翻译记忆或用量记录。
+软件将可编辑语言数据保存在本机的 `~/.tuyi_language_assets.sqlite3`，不上传术语、翻译记忆或用量记录。
+
+v0.4.0 通过 `tuyi glossary list|lookup|validate` 查看术语。用 `tuyi extract` 预填本地术语，用 `tuyi apply --map` 写回。下文中的窗口操作仅适用于旧版。
 
 ## 翻译优先级
 

@@ -1,6 +1,6 @@
 # tuyi: translate DWG/DXF drawings from the terminal, for you and your AI agent
 
-`tuyi` is the command line of [Tuyi (图译)](https://erict16.github.io/tuyi/en.html), a free, open-source DWG/DXF translator for Mac and Windows. It opens a drawing, translates the title block, notes, block attributes, dimensions and tables, and writes everything into a **new** file. The original is never changed, and you do not need AutoCAD.
+`tuyi` is the command line of [Tuyi (图译)](https://github.com/erict16/tuyi), a free, open-source DWG/DXF translator for Mac and Windows. It opens a drawing, translates the title block, notes, block attributes, dimensions and tables, and writes everything into a **new** file. The original is never changed, and you do not need AutoCAD.
 
 It asks nothing and opens no window, so Claude Code, Codex or any agent that runs commands can use it:
 
@@ -20,9 +20,27 @@ agent  › Both drawings are in ./out. The originals are untouched.
 pipx install tuyi
 ```
 
-Python 3.10 or newer. Update with `pipx upgrade tuyi`. Or get the desktop app, which comes with the same command (`tuyi-cli`).
+Python 3.10 or newer. Update with `pipx upgrade tuyi`.
 
 DXF works as is. DWG needs the free [ODA File Converter](https://www.opendesign.com/guestfiles/oda_file_converter) on the same computer: on its `PATH`, or named by `CAD_ODA_EXEC`.
+
+## Translate without an API key
+
+Run `tuyi skill show` to see the agent instructions. Install them with `tuyi skill install`.
+Extract a directory, fill the `target` fields in the JSON, then apply it to the originals.
+
+```sh
+tuyi doctor --json
+tuyi extract site --bundle -o terms.json
+tuyi apply site --map terms.json --output-dir out --preserve-tree
+tuyi verify out --json
+tuyi pdf out --png --dpi 180 --output-dir previews
+```
+
+The bundle groups identical text and keeps every occurrence. The smallest cell sets the character budget.
+Verification exits with 1 for residual source text or layout collisions. Proxy and XREF warnings are advisory.
+Use `--offline --provider off` with translate for local glossary matches only.
+Offline mode also accepts intranet Ollama and OpenAI-compatible URLs.
 
 ## Use
 
@@ -38,7 +56,7 @@ tuyi translate --help
 | `-o` / `--output` | with one drawing, write to this file |
 | `--output-dir` | write into this folder; works for many drawings |
 | `translate --glossary` | `all` (default), `switch`, `transformer`, `off`, or your own glossary JSON |
-| `translate --provider` | `deepl` / `azure` / `ollama` / `openai`; keys are the ones saved in the desktop app's settings |
+| `translate --provider` | `off` / `deepl` / `azure` / `ollama` / `openai`. Environment variables override `tuyi config set` values |
 | `translate --style` | `纯译文` (translation only) / `原译对照` / `译原对照` (both) |
 | `pdf --appearance` | `Chrome` (default, dark), `彩色` (white paper), `黑白` (black and white) |
 | `pdf --paper` | `a4` (default), `a4l`, `a3`, `a3l` |

@@ -124,7 +124,8 @@ def unmount_embedded_odafc() -> None:
 
 def odafc_candidate_paths() -> list[Path]:
     app_dir = get_app_dir()
-    custom = os.environ.get("CAD_ODA_EXEC", "").strip()
+    from backend.config import load_config
+    custom = load_config()["oda_exec"]
     paths: list[Path] = []
     if custom:
         paths.append(Path(custom))

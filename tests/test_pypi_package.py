@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-DESKTOP_ONLY = {"pywebview", "uvicorn", "cryptography"}
+DESKTOP_ONLY = {"fastapi", "python-multipart", "pywebview", "uvicorn", "cryptography"}
 
 
 def names(lines):
@@ -35,7 +35,8 @@ class PypiPackageTests(unittest.TestCase):
                 self.assertIn("tuyi.backend." + sub.name, packaged)
 
     def test_dependencies_are_the_app_ones_without_the_desktop(self):
-        wanted = names((ROOT / "requirements.txt").read_text(encoding="utf-8").splitlines()) - DESKTOP_ONLY
+        wanted = names((ROOT / "requirements.txt").read_text(encoding="utf-8").splitlines())
+        self.assertFalse(wanted & DESKTOP_ONLY)
         self.assertEqual(names(self.meta["project"]["dependencies"]), wanted)
 
 

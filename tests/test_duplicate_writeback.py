@@ -10,9 +10,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import ezdxf
-from fastapi.testclient import TestClient
 
-from backend.api import app, service
 from backend.drawings import extract_preview, fill_duplicate_targets, translate_rows, writeback_rows
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
@@ -107,42 +105,3 @@ class DuplicateWritebackTests(unittest.TestCase):
         output = writeback_rows(str(self.dxf), rows, output_dir=str(self.root), output_name="en_skip", mode="zh_to_en")
         self.assertEqual(output["written"], len(rows) - 1)
         self.assertIn(repeat["source"], _all_texts(Path(output["path"])))
-
-
-class BatchDuplicateTests(unittest.TestCase):
-    def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory()
-        self._tasks = list(service.batch.tasks)
-        self._started = service.batch.started
-        service.batch.tasks = []
-        service.batch.started = False
-        self.client = TestClient(app)
-
-    def tearDown(self):
-        service.batch.stop()
-        service.batch.tasks = self._tasks
-        service.batch.started = self._started
-        self.tmp.cleanup()
-
-    def test_batch_start_never_drops_repeated_labels(self):
-        src = Path(self.tmp.name) / "floor_plan.dxf"
-        shutil.copy(FIXTURES / "floor_plan.dxf", src)
-        self.assertEqual(self.client.post("/api/batch/add", json={"files": [str(src)]}).status_code, 200)
-        seen = {}
-
-        def fake_start(settings, include_succeeded=False):
-            seen.update(settings)
-            return service.batch.snapshot()
-
-        config = {"deepl_key": "", "provider": "deepl", "output_dir": self.tmp.name, "project_package_path": ""}
-        with patch.object(service, "load_config", return_value=config), patch.object(service, "save_config"), patch.object(service.batch, "start", side_effect=fake_start):
-            response = self.client.post(
-                "/api/batch/start",
-                json={"provider": "deepl", "output_dir": self.tmp.name, "translation_mode": "zh_to_en", "skip_dupes": True},
-            )
-        self.assertEqual(response.status_code, 200, response.text)
-        self.assertIs(seen.get("skip_dupes"), False)
-
-
-if __name__ == "__main__":
-    unittest.main()

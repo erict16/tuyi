@@ -7,9 +7,7 @@ import unittest
 from pathlib import Path
 
 import ezdxf
-from fastapi.testclient import TestClient
 
-from backend.api import app
 from backend.table_csv import apply_table_rows, export_table_csv, parse_table_csv
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
@@ -77,46 +75,28 @@ class TableCsvUnitTests(unittest.TestCase):
         self.assertEqual(parse_table_csv("source,target\n"), [])
 
 
-class TableCsvApiTests(unittest.TestCase):
+from backend.drawings import table_csv_for_path, preview_table_csv, import_table_writeback, extract_preview, translate_rows
+
+
+class TableCsvIntegrationTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
-        self.client = TestClient(app)
         self.dxf = FIXTURES / "floor_plan.dxf"
 
     def tearDown(self):
         self.tmp.cleanup()
 
     def test_export_then_import_writeback(self):
-        exported = self.client.post(
-            "/api/drawings/export-table",
-            json={"path": str(self.dxf), "translation_mode": "zh_to_en"},
-        )
-        self.assertEqual(exported.status_code, 200, exported.text)
-        csv_text = exported.json()["csv"]
-        self.assertIn("天花图", csv_text)
-        self.assertTrue(exported.json()["filename"].endswith(".csv"))
-
+        exported = table_csv_for_path(str(self.dxf))
+        self.assertIn("天花图", exported["csv"])
+        self.assertTrue(exported["filename"].endswith(".csv"))
         filled = "天花图,reflected ceiling plan\n接地,grounding\n"
-        preview = self.client.post(
-            "/api/drawings/import-table",
-            json={"csv": filled, "items": exported.json()["items"], "file": "floor_plan.dxf"},
-        )
-        self.assertEqual(preview.status_code, 200, preview.text)
-        self.assertGreaterEqual(preview.json()["applied"], 1)
-        self.assertTrue(any(item["target"] == "reflected ceiling plan" for item in preview.json()["items"]))
-
-        written = self.client.post(
-            "/api/batch/import",
-            json={
-                "csv": filled,
-                "files": [str(self.dxf)],
-                "output_dir": self.tmp.name,
-                "translation_mode": "zh_to_en",
-            },
-        )
-        self.assertEqual(written.status_code, 200, written.text)
-        self.assertGreaterEqual(written.json()["written"], 1)
-        path = written.json()["results"][0]["path"]
+        preview = preview_table_csv(exported["items"], filled, self.dxf.name)
+        self.assertGreaterEqual(preview["applied"], 1)
+        self.assertTrue(any(item["target"] == "reflected ceiling plan" for item in preview["items"]))
+        written = import_table_writeback([str(self.dxf)], filled, output_dir=self.tmp.name)
+        self.assertGreaterEqual(written["written"], 1)
+        path = written["results"][0]["path"]
         reread = ezdxf.readfile(path)
         blob = " ".join(
             str(getattr(entity.dxf, "text", "") or "")
@@ -127,29 +107,13 @@ class TableCsvApiTests(unittest.TestCase):
         self.assertIn("reflected ceiling plan", blob)
 
     def test_import_empty_and_missing_file(self):
-        empty = self.client.post("/api/batch/import", json={"csv": "", "files": [str(self.dxf)], "output_dir": self.tmp.name})
-        self.assertEqual(empty.status_code, 400, empty.text)
-        self.assertIn("空", empty.json()["detail"])
-
-        missing = self.client.post("/api/batch/import", json={"csv": "天花图,ceiling\n", "files": [], "output_dir": self.tmp.name})
-        self.assertEqual(missing.status_code, 400, missing.text)
-        self.assertIn("CAD", missing.json()["detail"])
+        with self.assertRaisesRegex(ValueError, "空"):
+            import_table_writeback([str(self.dxf)], "")
+        with self.assertRaisesRegex(ValueError, "CAD"):
+            import_table_writeback([], "天花图,ceiling")
 
     def test_translate_can_skip_glossary(self):
-        extracted = self.client.post(
-            "/api/drawings/extract",
-            json={"path": str(self.dxf), "translation_mode": "zh_to_en", "enable_v02": True},
-        )
-        self.assertEqual(extracted.status_code, 200, extracted.text)
-        items = extracted.json()["items"]
-        off = self.client.post(
-            "/api/drawings/translate",
-            json={"items": items, "translation_mode": "zh_to_en", "provider": "deepl", "use_glossary": False},
-        )
-        self.assertEqual(off.status_code, 200, off.text)
-        self.assertEqual(off.json()["glossary"], 0)
-        self.assertFalse(any((item.get("target") or "") == "reflected ceiling plan" for item in off.json()["items"]))
-
-
-if __name__ == "__main__":
-    unittest.main()
+        items = extract_preview(str(self.dxf), enable_v02=True)["items"]
+        off = translate_rows(items, mode="zh_to_en", provider="off", use_glossary=False)
+        self.assertEqual(off["glossary"], 0)
+        self.assertFalse(any(item.get("target") for item in off["items"]))

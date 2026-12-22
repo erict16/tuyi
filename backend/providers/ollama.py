@@ -6,6 +6,7 @@ import json
 import urllib.error
 import urllib.request
 
+from backend.config import open_endpoint
 from backend.languages import language_name
 from backend.providers.base import TranslationProvider, TranslationProviderError
 
@@ -18,7 +19,7 @@ TRANSLATE_TIMEOUT = 15.0
 def ollama_reachable(host: str = "", timeout: float = PROBE_TIMEOUT) -> bool:
     target = (host or DEFAULT_HOST).rstrip("/")
     try:
-        urllib.request.urlopen(f"{target}/api/tags", timeout=timeout)
+        open_endpoint(f"{target}/api/tags", timeout=timeout)
         return True
     except Exception:
         return False
@@ -57,7 +58,7 @@ class OllamaProvider(TranslationProvider):
             method="POST",
         )
         try:
-            with urllib.request.urlopen(request, timeout=TRANSLATE_TIMEOUT) as response:
+            with open_endpoint(request, timeout=TRANSLATE_TIMEOUT) as response:
                 body = json.loads(response.read().decode("utf-8"))
             message = body.get("message") or {}
             content = message.get("content") or body.get("response") or ""

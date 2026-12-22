@@ -6,6 +6,7 @@ import json
 import urllib.error
 import urllib.request
 
+from backend.config import open_endpoint
 from backend.languages import language_name
 from backend.providers.base import TranslationProvider, TranslationProviderError
 
@@ -21,7 +22,7 @@ def openai_reachable(base_url: str = "", timeout: float = PROBE_TIMEOUT) -> bool
     if not target:
         return False
     try:
-        urllib.request.urlopen(f"{target}/models", timeout=timeout)
+        open_endpoint(f"{target}/models", timeout=timeout)
         return True
     except urllib.error.HTTPError as exc:
         try:
@@ -46,7 +47,8 @@ class OpenAICompatProvider(TranslationProvider):
             error = TranslationProviderError("请配置自定义接口地址")
             error.retryable = False
             raise error
-        if not self.api_key:
+        from backend.config import intranet_url
+        if not self.api_key and not intranet_url(self.base_url):
             error = TranslationProviderError("请配置自定义接口的 API Key")
             error.retryable = False
             raise error
@@ -74,13 +76,13 @@ class OpenAICompatProvider(TranslationProvider):
             url,
             data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
             headers={
-                "Authorization": f"Bearer {self.api_key}",
+                **({"Authorization": f"Bearer {self.api_key}"} if self.api_key else {}),
                 "Content-Type": "application/json",
             },
             method="POST",
         )
         try:
-            with urllib.request.urlopen(request, timeout=TRANSLATE_TIMEOUT) as response:
+            with open_endpoint(request, timeout=TRANSLATE_TIMEOUT) as response:
                 body = json.loads(response.read().decode("utf-8"))
             return body["choices"][0]["message"]["content"].strip()
         except urllib.error.HTTPError as exc:

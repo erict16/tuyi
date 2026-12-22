@@ -10,7 +10,6 @@ from types import SimpleNamespace
 from unittest.mock import patch
 from urllib.error import HTTPError
 from ezdxf.lldxf.types import DXFTag
-from fastapi.testclient import TestClient
 
 from backend.providers.azure import AzureFreeQuotaExceededError, AzureTranslator, AzureTranslatorError
 from backend.providers.base import TranslationProviderError
@@ -18,11 +17,11 @@ from backend.providers.deepl_provider import DeepLProvider
 from backend.providers.ollama import OllamaProvider, ollama_reachable
 from backend.providers.openai_compat import OpenAICompatProvider, openai_reachable
 from backend.language_assets import LanguageAssets
-from backend.drawings import translate_rows
+from backend.drawings import translate_rows, build_output_name
+from backend.translator import builtin_terms
+from backend.config import load_config
 from backend import translator
 from backend.translator import CADChineseTranslator, decode_oda_mbcs_escapes, output_prefix
-from backend.api import BatchStartBody, TranslateBody, app, builtin_terms, default_output_name, service, start_batch
-from tests.frontend_source import ui_source
 
 
 class TranslationModeTests(unittest.TestCase):
@@ -77,7 +76,7 @@ class TranslationModeTests(unittest.TestCase):
         for mode, (source, target, prefix) in expected.items():
             self.assertEqual((translator.language_configs[mode]["source"], translator.language_configs[mode]["target"]), (source, target))
             self.assertEqual(output_prefix(mode), prefix)
-            self.assertTrue(default_output_name(mode, "drawing")["name"].startswith(f"{prefix}_drawing_"))
+            self.assertTrue(build_output_name(mode, "drawing").startswith(f"{prefix}_drawing_"))
 
     def test_chinese_to_english_keeps_deepl_english_variant(self):
         calls = []
@@ -251,16 +250,6 @@ class TranslationModeTests(unittest.TestCase):
             with self.assertRaises(AzureFreeQuotaExceededError):
                 translator.translate_text("水泥结构", "zh_to_en")
 
-    def test_single_file_api_rejects_unknown_translation_mode(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            drawing = f"{tmp}/drawing.dxf"
-            open(drawing, "w", encoding="utf-8").close()
-            body = TranslateBody(
-                input_file=drawing, output_dir=tmp, output_name="output",
-                translation_mode="unsupported", deepl_key="key",
-            )
-            self.assertEqual(service.validate(body), "不支持的翻译方向")
-
     def test_write_back_failure_is_not_silenced(self):
         class UnsupportedEntity:
             def dxftype(self):
@@ -295,44 +284,6 @@ class TranslationModeTests(unittest.TestCase):
         self.assertNotIn("Traceback", joined)
         self.assertNotIn("OSError", joined)
 
-    def test_local_api_has_no_permissive_cors_middleware(self):
-        self.assertFalse(any(middleware.cls.__name__ == "CORSMiddleware" for middleware in app.user_middleware))
-
-    def test_batch_api_rejects_unknown_output_version(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            with self.assertRaisesRegex(Exception, "不支持的输出版本"):
-                start_batch(BatchStartBody(output_dir=tmp, output_version="ACAD9999", deepl_key="key"))
-
-    def test_legacy_save_preserves_azure_configuration(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            config_path = f"{tmp}/config.json"
-            with open(config_path, "w", encoding="utf-8") as stream:
-                json.dump({"azure_key": "azure", "azure_region": "eastus", "provider": "azure"}, stream)
-            legacy = object.__new__(translator.CADTranslatorGUI)
-            legacy._save_job = None
-            legacy.deepl_key = SimpleNamespace(get=lambda: "deepl")
-            legacy.log_message = lambda *_: None
-            with patch("backend.translator.CONFIG_PATH", config_path):
-                legacy._save_api_keys_impl()
-            with open(config_path, encoding="utf-8") as stream:
-                config = json.load(stream)
-            self.assertEqual(config["deepl_key"], "deepl")
-            self.assertEqual(config["azure_key"], "azure")
-
-
-EMPTY_CONFIG = {
-    "deepl_key": "",
-    "azure_key": "",
-    "azure_region": "",
-    "openai_key": "",
-    "openai_base": "",
-    "openai_model": "",
-    "ollama_host": "",
-    "ollama_model": "",
-    "provider": "deepl",
-    "output_dir": "",
-    "project_package_path": "",
-}
 
 GLOSSARY_ROWS = [
     {"source": "天花", "type": "TEXT", "layer": "0"},
@@ -343,20 +294,9 @@ GLOSSARY_ROWS = [
 class EngineAndGlossaryTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
-        self.client = TestClient(app)
-        self.config_patch = patch.object(service, "load_config", return_value=dict(EMPTY_CONFIG))
-        self.config_patch.start()
 
     def tearDown(self):
-        self.config_patch.stop()
         self.tmp.cleanup()
-
-    def _assert_calm(self, response, status, needle):
-        self.assertEqual(response.status_code, status, response.text)
-        detail = response.json()["detail"]
-        self.assertIn(needle, detail)
-        self.assertNotIn("Traceback", response.text)
-        self.assertNotIn("Errno", response.text)
 
     def test_glossary_only_translate_without_key(self):
         with patch("urllib.request.urlopen") as open_url, patch("deepl.Translator") as deepl_cls:
@@ -373,28 +313,6 @@ class EngineAndGlossaryTests(unittest.TestCase):
         self.assertGreaterEqual(result["skipped"], 1)
         self.assertFalse(result["has_engine"])
 
-    def test_empty_cloud_keys_skip_mt_and_do_not_call_network(self):
-        with patch("urllib.request.urlopen") as open_url, patch("deepl.Translator") as deepl_cls:
-            open_url.side_effect = AssertionError("empty key must not call the network")
-            deepl_cls.side_effect = AssertionError("empty DeepL key must not construct a client")
-            deepl = self.client.post(
-                "/api/drawings/translate",
-                json={"items": GLOSSARY_ROWS, "translation_mode": "zh_to_en", "provider": "deepl", "deepl_key": ""},
-            )
-            azure = self.client.post(
-                "/api/drawings/translate",
-                json={"items": GLOSSARY_ROWS, "translation_mode": "zh_to_en", "provider": "azure", "azure_key": ""},
-            )
-        self.assertEqual(deepl.status_code, 200, deepl.text)
-        self.assertEqual(azure.status_code, 200, azure.text)
-        self.assertNotIn("Traceback", deepl.text)
-        self.assertNotIn("Traceback", azure.text)
-        for payload in (deepl.json(), azure.json()):
-            self.assertFalse(payload["has_engine"])
-            self.assertEqual(payload["mt"], 0)
-            self.assertTrue(any(item["source"] == "天花" and item["target"] == "ceiling" for item in payload["items"]))
-            self.assertTrue(any(item["via"] == "needs_engine" for item in payload["items"]))
-
     def test_custom_empty_url_is_not_ready_and_does_not_default_to_deepseek(self):
         with patch("backend.providers.openai_compat.urllib.request.urlopen") as open_url:
             with self.assertRaisesRegex(TranslationProviderError, "自定义接口地址") as raised:
@@ -402,8 +320,6 @@ class EngineAndGlossaryTests(unittest.TestCase):
             self.assertFalse(raised.exception.retryable)
             open_url.assert_not_called()
         engine = {"openai_key": "sk-test", "openai_base": ""}
-        self.assertFalse(service._engine_ready("openai", engine))
-        self.assertIn("接口地址", service._engine_missing_message("openai", engine))
         with patch("urllib.request.urlopen") as open_url:
             open_url.side_effect = AssertionError("empty custom URL must not call the network")
             result = translate_rows(GLOSSARY_ROWS, mode="zh_to_en", provider="openai", engine=engine)
@@ -447,50 +363,42 @@ class EngineAndGlossaryTests(unittest.TestCase):
         self.assertLess(elapsed, 4.0)
 
         engine = {"openai_key": "sk-test", "openai_base": closed}
-        self.assertFalse(service._engine_ready("openai", engine))
-        self.assertIn("无法连接", service._engine_missing_message("openai", engine))
 
-        start = time.monotonic()
-        result = translate_rows(GLOSSARY_ROWS, mode="zh_to_en", provider="openai", engine=engine)
-        self.assertLess(time.monotonic() - start, 4.0)
-        self.assertFalse(result["has_engine"])
+        with self.assertRaisesRegex(RuntimeError, "openai 翻译失败"):
+            translate_rows(GLOSSARY_ROWS, mode="zh_to_en", provider="openai", engine=engine)
+        result = translate_rows(GLOSSARY_ROWS[:1], mode="zh_to_en", provider="openai", engine=engine)
         self.assertEqual(result["mt"], 0)
-        self.assertTrue(any(item["target"] == "ceiling" for item in result["items"]))
-        self.assertTrue(any(item["via"] == "needs_engine" for item in result["items"]))
+        self.assertEqual(result["items"][0]["target"], "ceiling")
 
-        start = time.monotonic()
-        batch = self.client.post(
-            "/api/batch/start",
-            json={"provider": "openai", "openai_key": "sk-test", "openai_base": closed, "output_dir": self.tmp.name},
-        )
-        self.assertLess(time.monotonic() - start, 4.0)
-        self._assert_calm(batch, 400, "CAD")
+    def test_empty_cloud_keys_skip_mt_and_do_not_call_network(self):
+        with patch("urllib.request.urlopen") as url, patch("deepl.Translator") as client:
+            for name in ("azure", "deepl"):
+                result = translate_rows(GLOSSARY_ROWS, provider=name)
+                self.assertFalse(result["has_engine"])
+                self.assertEqual(result["mt"], 0)
+                self.assertEqual(result["items"][0]["target"], "ceiling")
+            url.assert_not_called()
+            client.assert_not_called()
 
-        start = time.monotonic()
-        drawn = self.client.post(
-            "/api/drawings/translate",
-            json={
-                "items": GLOSSARY_ROWS,
-                "translation_mode": "zh_to_en",
-                "provider": "openai",
-                "openai_key": "sk-test",
-                "openai_base": closed,
-            },
-        )
-        self.assertLess(time.monotonic() - start, 4.0)
-        self.assertEqual(drawn.status_code, 200, drawn.text)
-        self.assertNotIn("Traceback", drawn.text)
-        payload = drawn.json()
-        self.assertFalse(payload["has_engine"])
-        self.assertEqual(payload["mt"], 0)
+    def test_glossary_missing_empty_and_bad_encoding_are_calm(self):
+        path = Path(self.tmp.name) / "terms.json"
+        assets = LanguageAssets()
+        for data, message in [(None, "不存在"), (b"", "空"), (b'{"terms":[]}', "空"),
+                              ("中文".encode("gbk"), "编码"), (b"{", "无法读取")]:
+            if data is not None:
+                path.write_bytes(data)
+            with self.assertRaisesRegex(ValueError, message):
+                assets.project_info(str(path), require_terms=True)
+
+    def test_unknown_translation_mode(self):
+        with self.assertRaisesRegex(ValueError, "不支持"):
+            translate_rows([], mode="unsupported")
 
     def test_ollama_down_is_fast_and_skips_mt(self):
         with patch("backend.providers.ollama.urllib.request.urlopen", side_effect=OSError("down")) as open_url:
             self.assertFalse(ollama_reachable("http://127.0.0.1:9"))
             self.assertLessEqual(open_url.call_args.kwargs.get("timeout", 99), 2.0)
         with patch("backend.providers.ollama.ollama_reachable", return_value=False):
-            self.assertFalse(service._engine_ready("ollama", {}))
-            self.assertIn("Ollama", service._engine_missing_message("ollama", {}))
             result = translate_rows(GLOSSARY_ROWS, mode="zh_to_en", provider="ollama", engine={})
         self.assertFalse(result["has_engine"])
         self.assertEqual(result["mt"], 0)
@@ -506,135 +414,12 @@ class EngineAndGlossaryTests(unittest.TestCase):
             self.assertFalse(deepl.exception.retryable)
             open_url.assert_not_called()
 
-    def test_batch_start_without_engine_still_needs_cad_files(self):
-        response = self.client.post(
-            "/api/batch/start",
-            json={"provider": "deepl", "deepl_key": "", "output_dir": self.tmp.name},
-        )
-        self._assert_calm(response, 400, "CAD")
-
-    def test_glossary_missing_empty_and_bad_encoding_are_calm(self):
-        missing = self.client.post(
-            "/api/language-assets/project",
-            json={"path": str(Path(self.tmp.name) / "gone.hcterms.json")},
-        )
-        self._assert_calm(missing, 400, "术语表不存在")
-
-        empty_file = Path(self.tmp.name) / "empty.hcterms.json"
-        empty_file.write_bytes(b"   \n")
-        empty = self.client.post("/api/language-assets/project", json={"path": str(empty_file)})
-        self._assert_calm(empty, 400, "术语表是空的")
-
-        blank_terms = Path(self.tmp.name) / "blank.hcterms.json"
-        blank_terms.write_text('{"format":"honsen-cad-terms/v1","name":"blank","terms":[]}', encoding="utf-8")
-        blank = self.client.post("/api/language-assets/project", json={"path": str(blank_terms)})
-        self._assert_calm(blank, 400, "术语表是空的")
-
-        gbk = Path(self.tmp.name) / "gbk.hcterms.json"
-        gbk.write_bytes('{"name":"测","terms":[{"source":"天花","target":"ceiling"}]}'.encode("gbk"))
-        encoding = self.client.post("/api/language-assets/project", json={"path": str(gbk)})
-        self._assert_calm(encoding, 400, "UTF-8")
-
-        broken = Path(self.tmp.name) / "broken.hcterms.json"
-        broken.write_text("{not json", encoding="utf-8")
-        invalid = self.client.post("/api/language-assets/project", json={"path": str(broken)})
-        self._assert_calm(invalid, 400, "术语表")
-        self.assertNotIn("JSONDecodeError", invalid.text)
-
-        imported = self.client.post("/api/language-assets/import", json={"mode": "zh_to_en", "csv": "\n# comment\n"})
-        self._assert_calm(imported, 400, "术语表是空的")
-
-    def test_frontend_engine_and_glossary_hints(self):
-        text = ui_source()
-        self.assertIn("请先启动 Ollama。", text)
-        self.assertIn("无法连接自定义接口。", text)
-        self.assertIn("剩下的要填网上翻译的密钥，或手填译文。", text)
-        self.assertIn('"术语表是空的"', text)
-        self.assertIn("术语表读不出来。", text)
-        self.assertIn('useState("cloud")', text)
-        self.assertIn("网上翻译", text)
-        self.assertIn('aria-label="原文"', text)
-        self.assertIn('aria-label="译文"', text)
-
-    def test_translate_api_failure_logs_stay_chinese(self):
-        dxf = Path(self.tmp.name) / "ok.dxf"
-        ezdxf.new("R2010").saveas(dxf)
-        service.set_status("idle", "")
-        service.clear_logs()
-
-        def wait_error():
-            deadline = time.monotonic() + 3
-            status = {}
-            while time.monotonic() < deadline:
-                status = self.client.get("/api/status").json()
-                if status["status"] in {"error", "success"}:
-                    return status
-                time.sleep(0.02)
-            return status
-
-        with patch.object(service, "save_config"), patch(
-            "backend.api.CADChineseTranslator.configure_engine"
-        ), patch("backend.api.CADChineseTranslator.has_mt", return_value=True), patch(
-            "backend.api.CADChineseTranslator.translate_cad_file",
-            side_effect=RuntimeError("File is not a DXF file."),
-        ):
-            started = self.client.post(
-                "/api/translate",
-                json={
-                    "input_file": str(dxf),
-                    "output_dir": self.tmp.name,
-                    "output_name": "out",
-                    "translation_mode": "zh_to_en",
-                    "provider": "deepl",
-                    "deepl_key": "fake",
-                },
-            )
-            self.assertEqual(started.status_code, 200, started.text)
-            status = wait_error()
-        self.assertEqual(status["status"], "error", status)
-        self.assertIn("翻译失败", status["message"])
-        self.assertNotIn("Traceback", status["message"])
-        self.assertNotIn("File is not a DXF", status["message"])
-        logs = "\n".join(service._logs)
-        self.assertNotIn("Traceback", logs)
-        self.assertNotIn("File is not a DXF", logs)
-        self.assertNotIn('File "', logs)
-
-        service.set_status("idle", "")
-        service.clear_logs()
-        with patch.object(service, "save_config"), patch(
-            "backend.api.CADChineseTranslator.configure_engine"
-        ), patch("backend.api.CADChineseTranslator.has_mt", return_value=True), patch(
-            "backend.api.CADChineseTranslator.translate_cad_file",
-            side_effect=ValueError("无法读取DXF文件"),
-        ):
-            again = self.client.post(
-                "/api/translate",
-                json={
-                    "input_file": str(dxf),
-                    "output_dir": self.tmp.name,
-                    "output_name": "out2",
-                    "translation_mode": "zh_to_en",
-                    "provider": "deepl",
-                    "deepl_key": "fake",
-                },
-            )
-            self.assertEqual(again.status_code, 200, again.text)
-            status = wait_error()
-        self.assertEqual(status["status"], "error", status)
-        self.assertIn("无法读取", status["message"])
-        self.assertNotIn("Traceback", status["message"])
-        self.assertNotIn("Traceback", "\n".join(service._logs))
-        service.set_status("idle", "")
-
-
 class ConfigAndDirectionTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.path = str(Path(self.tmp.name) / ".tuyi_config.json")
-        self.patch = patch("backend.api.CONFIG_PATH", self.path)
+        self.patch = patch("backend.config.CONFIG_PATH", self.path)
         self.patch.start()
-        self.client = TestClient(app)
 
     def tearDown(self):
         self.patch.stop()
@@ -652,10 +437,7 @@ class ConfigAndDirectionTests(unittest.TestCase):
         cases = ["{not json", "[]", "null", "\"nope\""]
         for raw in cases:
             Path(self.path).write_text(raw, encoding="utf-8")
-            response = self.client.get("/api/config")
-            self.assertEqual(response.status_code, 200, response.text)
-            self.assertNotIn("Traceback", response.text)
-            self._assert_defaults(response.json())
+            self._assert_defaults(load_config())
         self.assertTrue(list(Path(self.tmp.name).glob(".tuyi_config.json.corrupt-*")))
 
     def test_null_fields_and_unknown_provider_are_coerced(self):
@@ -663,22 +445,14 @@ class ConfigAndDirectionTests(unittest.TestCase):
             json.dumps({"deepl_key": None, "provider": "nope", "openai_base": 123}),
             encoding="utf-8",
         )
-        response = self.client.get("/api/config")
-        self.assertEqual(response.status_code, 200, response.text)
-        body = response.json()
+        body = load_config()
         self.assertEqual(body["deepl_key"], "")
         self.assertEqual(body["provider"], "deepl")
         self.assertEqual(body["openai_base"], "123")
 
     def test_empty_table_both_directions_and_empty_engines(self):
         for mode, provider in (("zh_to_en", "deepl"), ("en_to_zh", "azure"), ("zh_to_en", "openai"), ("en_to_zh", "deepl")):
-            response = self.client.post(
-                "/api/drawings/translate",
-                json={"items": [], "translation_mode": mode, "provider": provider},
-            )
-            self.assertEqual(response.status_code, 200, response.text)
-            self.assertNotIn("Traceback", response.text)
-            payload = response.json()
+            payload = translate_rows([], mode=mode, provider=provider)
             self.assertEqual(payload["glossary"], 0)
             self.assertEqual(payload["mt"], 0)
             self.assertFalse(payload["has_engine"])

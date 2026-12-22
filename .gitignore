@@ -3,17 +3,12 @@ __pycache__/
 *.pyo
 build/
 dist/
-installer/Output/
-installer_output/
 *.egg-info/
 .venv/
 venv/
 .env
 *.log
 cad_translator_config.json
-frontend/dist/
-frontend/node_modules/
 .DS_Store
 ODAFileConverter/
 ODAFileConverter.app/
-installer/windows/art/

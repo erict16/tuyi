@@ -16,28 +16,3 @@ class LicensePathTests(unittest.TestCase):
         self.assertFalse((ROOT / "quarantine").exists())
         self.assertFalse((ROOT / "sketches").exists())
         self.assertFalse((ROOT / "docs" / "sketches").exists())
-
-    def test_api_has_no_license_routes(self):
-        from backend import api as web_api
-
-        paths = {getattr(route, "path", "") for route in web_api.app.routes}
-        self.assertNotIn("/api/license/status", paths)
-        self.assertNotIn("/api/license/activate", paths)
-        self.assertNotIn("/api/support/qrcode/{kind}", paths)
-        self.assertIn("/api/updates/check", paths)
-        self.assertIn("/api/updates/status", paths)
-        self.assertIn("/api/updates/apply", paths)
-        self.assertIn("/api/updates/cancel", paths)
-        self.assertIn("/api/meta", paths)
-
-    def test_meta_disables_licensing(self):
-        from backend.api import app_meta
-
-        meta = app_meta()
-        self.assertFalse(meta["licensing_enabled"])
-        self.assertTrue(meta["version"])
-        self.assertIn("erict16/tuyi", meta["github"])
-
-
-if __name__ == "__main__":
-    unittest.main()

@@ -1,5 +1,9 @@
 # 图译 / Tuyi plan
 
+The v0.4.0 product is the Python CLI and packaged agent skill. The desktop design below describes v0.2.0 and earlier.
+
+## Desktop archive
+
 **Fork Honsen, not greenfield:** [etianwang/CAD_translator](https://github.com/etianwang/CAD_translator) (MIT, v1.8.8). pywebview + FastAPI + ezdxf + user-installed ODA File Converter.
 
 That repo is already a Win/Mac desktop CAD text translator with batch, glossary, and DWG via ODA. Tuyi is a rebranded fork: v0.1 is TEXT/MTEXT/attribs plus DIMENSION overrides and ACAD_TABLE 302 cells, multilingual engines, Mac 轻语-genre UI, and auto-update from GitHub Releases. Signed installers stay v0.2.
