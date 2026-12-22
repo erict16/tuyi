@@ -642,7 +642,7 @@ def fit_translated_labels(doc, rows) -> int:
                     # The real cell between its rules: a table header's MTEXT
                     # box often spans several cells, so the column alone lets
                     # the label run into its neighbour.
-                    budget = min(column * 0.96, max(cell[0], budget))
+                    budget = min(column * 0.96, cell[0])
                 else:
                     # The column is the cell. Short CJK labels leave most of it
                     # empty, so use it (as a hand-finished drawing does), but
@@ -651,8 +651,8 @@ def fit_translated_labels(doc, rows) -> int:
                     # (a label on a leader shelf stops before the leader).
                     grown = min(column * 0.96, budget * 2)
                     room = _line_room(entity, height, rules)
-                    if room is not None:
-                        grown = min(grown, max(budget, room))
+                    if room is not None and room > 0:
+                        grown = min(grown, room)
                     budget = grown
             else:
                 # No column: a drawing title, say. It may run on into empty
