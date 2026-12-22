@@ -231,7 +231,7 @@ class Handler(BaseHTTPRequestHandler):
         path = urlsplit(self.path).path
         if path == "/" and self.command == "GET":
             return self.reply(HTML.encode(), mime="text/html; charset=utf-8")
-        if not path.startswith("/api/v1/"):
+        if path != "/mcp" and not path.startswith("/api/v1/"):
             return self.reply({"error": "Not found"}, 404)
         action = path[8:]
         if self.command == "GET" and action == "health":
@@ -246,13 +246,24 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply({"error": "Invalid API token"}, 401)
         if self.command == "GET" and action == "glossaries":
             return self.reply([dict(name=k, count=n) for k, (_, n) in packs().items()])
-        if self.command != "POST" or action not in {"extract", "translate", "apply", "verify", "pdf"}:
+        if path == "/mcp":
+            if self.headers.get("Origin"):
+                return self.reply({"error": "Browser origins are not allowed"}, 403)
+            if self.command != "POST":
+                return self.reply({"error": "Use POST"}, 405)
+            if not server.token and self.client_address[0] != "127.0.0.1":
+                return self.reply({"error": "Remote MCP requires an API token"}, 401)
+        elif self.command != "POST" or action not in {"extract", "translate", "apply", "verify", "pdf"}:
             return self.reply({"error": "Not found"}, 404)
         size = int(self.headers.get("Content-Length", "0"))
         if size <= 0 or self.headers.get("Transfer-Encoding"):
             raise ValueError("Expected Content-Length")
         if size > server.limit:
             raise TooLarge("Upload exceeds limit")
+        if path == "/mcp":
+            from backend.mcp_server import handle
+            response = handle(self.rfile.read(size), server.provider)
+            return self.reply(response) if response is not None else self.reply(b"", 202)
         with tempfile.TemporaryDirectory(prefix="tuyi_") as tmp:
             root = Path(tmp)
             cad.ODA_CACHE.set(root / "cache")

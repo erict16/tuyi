@@ -98,7 +98,10 @@ def translate_one(
         directory, name = _split_output(name, directory)
     captured_out = io.StringIO()
     captured_err = io.StringIO()
-    with contextlib.redirect_stdout(captured_out), contextlib.redirect_stderr(captured_err):
+    with contextlib.ExitStack() as stack:
+        if not settings.SERVER_REQUEST.get():
+            stack.enter_context(contextlib.redirect_stdout(captured_out))
+            stack.enter_context(contextlib.redirect_stderr(captured_err))
         return translate_drawing(
             path,
             mode=mode,
@@ -220,6 +223,10 @@ def build_parser() -> argparse.ArgumentParser:
     glossary.add_argument("--glossary", default="all")
     for cmd in (glossary, apply, extract):
         cmd.add_argument("--mode", default="zh_to_en")
+    mcp = sub.add_parser("mcp", help="MCP server over stdio")
+    mcp.add_argument("--offline", action="store_true")
+    mcp.add_argument("--glossary-dir")
+    mcp.add_argument("--print-config", action="store_true")
     serve = sub.add_parser("serve", help="intranet portal and REST API")
     serve.add_argument("--host", default="127.0.0.1")
     serve.add_argument("--port", type=int, default=8765)
@@ -333,7 +340,7 @@ def one(args, path, relative):
         if args.output:
             directory, name = _split_output(args.output, directory)
         return apply_translation_map(path, args.map, output_dir=directory, output_name=name, **options)
-    token = settings.CLI_OFFLINE.set(args.offline)
+    token = settings.CLI_OFFLINE.set(settings.is_offline_mode(args.offline))
     try:
         return translate_one(path, output_dir=directory, output_name=args.output, provider=args.provider,
                              glossary=args.glossary, offline=args.offline, **options, **filters(args))
@@ -352,6 +359,12 @@ def main(argv=None):
     if not args.command:
         parser.print_help(sys.stderr)
         return 2
+    if args.command == "mcp":
+        if args.print_config:
+            dump({"mcpServers": {"tuyi": {"command": "tuyi", "args": ["mcp"]}}})
+            return 0
+        from backend.mcp_server import stdio
+        return stdio(args)
     try:
         from backend.cad import configure_odafc
         from backend.drawings import drawing_inputs

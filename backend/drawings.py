@@ -27,7 +27,7 @@ from backend.languages import split_mode
 from backend.mtext_runs import map_translatable
 from backend.sheet_pdf import frame_document, paperspace_has_entities, plot_extents, register_cad_fonts, sheet_frames
 from backend.protection import DEFAULT
-from backend.styles import register_cjk_font, rewrite_shx_styles
+from backend.styles import ensure_cjk_style, register_cjk_font, rewrite_shx_styles
 from backend.table_csv import apply_table_rows, export_table_csv, parse_table_csv
 from backend.table_xlsx import export_table_xlsx, parse_table_payload
 from backend.translator import CADChineseTranslator, decode_oda_mbcs_escapes, output_prefix
@@ -792,6 +792,9 @@ def writeback_rows(
                 written += 1
         clear_run_members(doc, writable)
         rewrite_shx_styles(doc, translator.safe_log, target_lang=split_mode(mode)[1], font_override=font_override)
+        for entity in list(doc.entitydb.values()):
+            if entity.dxftype() in {"TEXT", "MTEXT", "ATTRIB", "ATTDEF"}:
+                ensure_cjk_style(doc, entity, _decode_unicode_escapes(entity.dxf.text or ""))
         from backend.text_layout import fit_translated_labels
         fit_translated_labels(doc, writable)
         try:
@@ -1150,6 +1153,10 @@ def _prepare_plot_text(doc) -> None:
         if swapped != text:
             text = swapped
             entity.dxf.text = text
+        if ensure_cjk_style(doc, entity, _decode_unicode_escapes(text), plotting=True):
+            if entity.dxftype() == "MTEXT":
+                entity.dxf.text = re.sub(r"\\[fF][^;\\]*;", "", text)
+            continue
         if any(ord(c) > 127 for c in text):
             symbol = _symbol_style(doc, text)
             if symbol:
@@ -1349,17 +1356,14 @@ def export_pdf(
         frames = []
         if not layout_name and not paperspace_has_entities(doc):
             frames = sheet_frames(doc)
-        rewrite_shx_styles(doc, target_lang="zh")
+        rewrite_shx_styles(doc, target_lang="en")
+        if style != "纯译文":
+            apply_pdf_style(doc, items or [], style)
+        _prepare_plot_text(doc)
         if len(frames) >= 2:
             paper = _sheet_paper(paper, frames)
-            _prepare_plot_text(doc)
-            if style != "纯译文":
-                apply_pdf_style(doc, items or [], style)
             page_count = _render_sheet_pdf(doc, frames, dest, appearance, paper, png_dpi)
         else:
-            _prepare_plot_text(doc)
-            if style != "纯译文":
-                apply_pdf_style(doc, items or [], style)
             pages = _layout_pages(doc, layout_name)
             _render_pdf(pages, dest, appearance, paper, png_dpi)
             page_count = len(pages)

@@ -296,7 +296,7 @@ NAMED_GLOSSARIES = {
 
 def normalize_builtin_glossary(name: str) -> str:
     aliases = {v: k for k, v in NAMED_GLOSSARIES.items()}
-    aliases.update({"全部": "all", "none": "off", "关": "off"})
+    aliases.update({"arch": "architecture", "全部": "all", "none": "off", "关": "off"})
     result = []
     for part in (str(name or "").strip() or "all").split(","):
         text = part.strip()

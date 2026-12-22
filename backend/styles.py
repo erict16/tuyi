@@ -7,7 +7,7 @@ import shutil
 import sys
 from pathlib import Path
 
-CJK_RE = __import__("re").compile(r"[\u3400-\u9fff]")
+CJK_RE = __import__("re").compile(r"[\u3400-\u9fff\u3040-\u30ff\uac00-\ud7af]")
 
 SHX_NAMES = {
     "txt",
@@ -154,3 +154,31 @@ def rewrite_shx_styles(doc, log=None, *, target_lang="en", font_override="") -> 
         if log:
             log(f"STYLE {getattr(style.dxf, 'name', '?')}: {current or 'SHX'} → {font}")
     return changed
+
+
+def ensure_cjk_style(doc, entity, text, *, plotting=False):
+    """Keep the shared Latin style intact when a label still needs CJK."""
+    chars = CJK_RE.findall(text)
+    if not chars:
+        return False
+    name = "TUYI_CJK"
+    current = entity.dxf.style
+    if not plotting and current in doc.styles and current != name:
+        from ezdxf.fonts import fonts
+        face = doc.styles.get(current).dxf.font
+        if face and fonts.font_manager.has_font(face):
+            try:
+                cmap = fonts.font_manager.get_ttf_font(face).getBestCmap()
+                if cmap and all(ord(c) in cmap for c in chars):
+                    return True
+            except (KeyError, OSError, ValueError):
+                pass
+    if name not in doc.styles:
+        doc.styles.add(name, font=unicode_font_filename())
+    else:
+        style = doc.styles.get(name)
+        if style.dxf.font not in BUNDLED_FONT_CANDIDATES:
+            style.dxf.font = unicode_font_filename()
+        style.dxf.bigfont = ""
+    entity.dxf.style = name
+    return True

@@ -67,6 +67,12 @@ tuyi serve --offline
 
 用 `TUYI_GLOSSARY_DIR` 或 `--glossary-dir` 指定共享目录。Compose 将 `./company-glossaries` 只读挂载到 `/data/glossaries`。例如新建 UTF-8 的 `plant.json`，内容为 `{"试验工位":"Test station"}`。中译英选 `all` 会按文件名合并 JSON / YAML，最后合并 switch。也可直接选择 `plant.json`。详见[词库规则](LANGUAGE_ASSETS.md)。
 
+## MCP 接口
+
+将受信任的 AI 客户端指向 `http://127.0.0.1:8765/mcp`。使用 [Streamable HTTP](https://modelcontextprotocol.io/specification/2025-03-26/basic/transports) 的 JSON 响应模式。向 `POST /mcp` 发送 JSON-RPC，通知返回空的 202，GET 不提供事件流。支持 2025-03-26 和 2024-11-05。服务拒绝带 Origin 的浏览器请求。远程访问必须配置令牌，使用 `Authorization: Bearer …` 或 `X-API-Key`。离线限制、共享词库和 PDF、ODA 串行处理与 REST 共用。
+
+MCP 直接读写服务账户可访问的路径。仅授权可信客户端，使用独立低权限账户或容器，限制挂载目录。上传文件仍用 REST。通过 `tuyi://skill` 读取操作说明，通过 `tuyi://glossaries` 查看词库。
+
 ## PLM / ERP / OA 接口
 
 以下为 Bash 示例。服务和客户端均已设置同一令牌。上传使用 multipart，可重复 `file` 或提交 ZIP。返回错误时检查 HTTP 状态与 JSON 中的 `error`。
