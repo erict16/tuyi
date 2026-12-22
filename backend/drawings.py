@@ -25,7 +25,7 @@ from backend.cad import (
 )
 from backend.languages import split_mode
 from backend.mtext_runs import map_translatable
-from backend.sheet_pdf import frame_document, paperspace_has_entities, register_cad_fonts, sheet_frames
+from backend.sheet_pdf import frame_document, paperspace_has_entities, plot_extents, register_cad_fonts, sheet_frames
 from backend.styles import register_cjk_font, rewrite_shx_styles
 from backend.table_csv import apply_table_rows, export_table_csv, parse_table_csv
 from backend.table_xlsx import export_table_xlsx, parse_table_payload
@@ -954,6 +954,14 @@ PAPER_MM = {
 }
 _LEGACY_FONT = re.compile(r"\\[fF][^;]*;")
 _LEGACY_COLOR = re.compile(r"\\[Cc]\d+;")
+# AutoCAD's \U+5E26 code for a character the file's codepage lacks. CAD shows
+# the character; ezdxf draws TEXT codes as typed, so a proxy label such as
+# 「带电外限」 printed as \U+5E26\U+7535\U+5916\U+9650.
+_UNICODE_ESCAPE = re.compile(r"\\[Uu]\+([0-9A-Fa-f]{4})")
+
+
+def _decode_unicode_escapes(value: str) -> str:
+    return _UNICODE_ESCAPE.sub(lambda match: chr(int(match.group(1), 16)), value)
 
 
 def normalize_pdf_style(style: str) -> str:
@@ -999,18 +1007,65 @@ def _legacy_plot_text(value: str) -> str:
     return cleaned.replace("{", "").replace("}", "").strip()
 
 
-# Noto Sans SC has no Greek delta. Chinese CAD uses δ on hole notes.
+# The bundled Noto Sans SC subset has no Greek and no geometric shapes, so
+# δ on hole notes, μ in "1.2/50μs" and a □ placeholder printed as gaps.
 _SYMBOL_STYLE = "TUYI_SYMBOL"
-_SYMBOL_FONT = "Arial.ttf"
-_ARIAL_TTF = Path("/System/Library/Fonts/Supplemental/Arial.ttf")
+_ARIAL_CANDIDATES = (
+    Path("/System/Library/Fonts/Supplemental/Arial.ttf"),
+    Path(os.environ.get("WINDIR", r"C:\Windows")) / "Fonts" / "arial.ttf",
+)
 _GREEK_DELTA = ("δ", "Δ")
+# Same glyph, different code point: the micro sign is in the bundled font.
+_PLOT_SWAPS = {"\u03bc": "\u00b5"}
+_CJK_CHAR = re.compile(r"[\u3400-\u9fff\uf900-\ufaff]")
+_cmaps: dict[str, set[int]] = {}
+
+
+def _arial_ttf() -> Path | None:
+    return next((path for path in _ARIAL_CANDIDATES if path.is_file()), None)
+
+
+def _font_chars(path: Path | None) -> set[int]:
+    """Code points a font file covers (empty if it cannot be read)."""
+    if path is None:
+        return set()
+    key = str(path)
+    if key not in _cmaps:
+        try:
+            from fontTools.ttLib import TTFont
+
+            with TTFont(key, lazy=True) as face:
+                _cmaps[key] = set(face.getBestCmap())
+        except Exception:
+            _cmaps[key] = set()
+    return _cmaps[key]
+
+
+def _needs_symbol_font(text: str) -> bool:
+    """True when a Latin-only label has characters Noto lacks but Arial has.
+
+    Chinese labels stay on Noto: Arial has no CJK, so switching them would lose
+    far more than the one symbol.
+    """
+    if any(char in text for char in _GREEK_DELTA):
+        return True
+    if _CJK_CHAR.search(text):
+        return False
+    from backend.styles import bundled_font_path
+
+    noto = _font_chars(bundled_font_path())
+    if not noto:
+        return False
+    missing = {ord(char) for char in text if ord(char) > 0x7F and ord(char) not in noto}
+    return bool(missing) and missing <= _font_chars(_arial_ttf())
 
 
 def _symbol_style(doc) -> str:
-    if not _ARIAL_TTF.is_file():
+    arial = _arial_ttf()
+    if arial is None:
         return ""
     if _SYMBOL_STYLE not in doc.styles:
-        doc.styles.add(_SYMBOL_STYLE, font=_SYMBOL_FONT)
+        doc.styles.add(_SYMBOL_STYLE, font=arial.name)
     return _SYMBOL_STYLE
 
 
@@ -1047,12 +1102,20 @@ def _prepare_plot_text(doc) -> None:
         if "\\M+" in raw.upper():
             text = _legacy_plot_text(raw)
             entity.dxf.text = text
+        if entity.dxftype() != "MTEXT" and _UNICODE_ESCAPE.search(text):
+            # The MTEXT parser decodes these itself; TEXT draws them as typed.
+            text = _decode_unicode_escapes(text)
+            entity.dxf.text = text
         if entity.dxftype() == "MTEXT":
             plain = _drop_lone_font_code(text)
             if plain != text:
                 text = plain
                 entity.dxf.text = text
-        if any(char in text for char in _GREEK_DELTA):
+        swapped = text.translate(str.maketrans(_PLOT_SWAPS))
+        if swapped != text:
+            text = swapped
+            entity.dxf.text = text
+        if _needs_symbol_font(text):
             greek.append(entity)
     if not greek:
         return
@@ -1061,6 +1124,33 @@ def _prepare_plot_text(doc) -> None:
         return
     for entity in greek:
         entity.dxf.style = symbol
+
+
+_PLOT_FRONTEND = None
+
+
+def _plot_frontend():
+    """ezdxf's Frontend, but TEXT drawn from proxy graphics is cleaned first.
+
+    Proxy labels (a CAD add-on's leaders) only exist while drawing, so
+    _prepare_plot_text never sees them.
+    """
+    global _PLOT_FRONTEND
+    if _PLOT_FRONTEND is None:
+        from ezdxf.addons.drawing import Frontend
+
+        class PlotFrontend(Frontend):
+            def draw_text_entity_2d(self, entity, properties):
+                if entity.is_virtual and entity.dxftype() == "TEXT":
+                    raw = str(entity.dxf.get("text", "") or "")
+                    text = decode_oda_mbcs_escapes(raw) if "\\M+" in raw.upper() else raw
+                    text = _decode_unicode_escapes(text).translate(str.maketrans(_PLOT_SWAPS))
+                    if text != raw:
+                        entity.dxf.text = text
+                super().draw_text_entity_2d(entity, properties)
+
+        _PLOT_FRONTEND = PlotFrontend
+    return _PLOT_FRONTEND
 
 
 def _pair_labels(source: str, target: str, style: str) -> tuple[str, str] | None:
@@ -1253,19 +1343,16 @@ def export_pdf(
 
 def _fit_sheet(ax, layout, page_w: float, page_h: float, facecolor: str) -> None:
     """Keep the sheet size fixed. finalize() would stretch the page to the drawing."""
-    from ezdxf import bbox as ezbbox
-
     try:
-        box = ezbbox.extents(layout, fast=True)
+        box = plot_extents(layout)
     except Exception:
         box = None
-    if box is not None and box.has_data:
-        span_x = float(box.size.x) or 1.0
-        span_y = float(box.size.y) or 1.0
-        pad_x = span_x * 0.02
-        pad_y = span_y * 0.02
-        ax.set_xlim(float(box.extmin.x) - pad_x, float(box.extmax.x) + pad_x)
-        ax.set_ylim(float(box.extmin.y) - pad_y, float(box.extmax.y) + pad_y)
+    if box is not None:
+        xmin, ymin, xmax, ymax = box
+        pad_x = ((xmax - xmin) or 1.0) * 0.02
+        pad_y = ((ymax - ymin) or 1.0) * 0.02
+        ax.set_xlim(xmin - pad_x, xmax + pad_x)
+        ax.set_ylim(ymin - pad_y, ymax + pad_y)
     ax.set_aspect("equal", adjustable="box")
     figure = ax.get_figure()
     figure.set_size_inches(page_w, page_h, forward=True)
@@ -1295,7 +1382,6 @@ def _render_sheet_pdf(doc, frames, dest: Path, appearance: str, paper: str) -> i
     register_cad_fonts()
     import matplotlib.pyplot as plt
     from matplotlib.backends.backend_pdf import PdfPages
-    from ezdxf.addons.drawing import Frontend
     from ezdxf.addons.drawing.matplotlib import MatplotlibBackend
     from ezdxf.addons.drawing.properties import RenderContext
 
@@ -1313,7 +1399,7 @@ def _render_sheet_pdf(doc, frames, dest: Path, appearance: str, paper: str) -> i
                 ctx = RenderContext(layout.doc)
                 props = _page_properties(layout, appearance)
                 backend = MatplotlibBackend(ax, adjust_figure=False)
-                Frontend(ctx, backend, plot).draw_layout(layout, finalize=True, layout_properties=props)
+                _plot_frontend()(ctx, backend, plot).draw_layout(layout, finalize=True, layout_properties=props)
                 _fit_frame(ax, frame, page_w, page_h, facecolor)
                 pdf.savefig(fig, facecolor=facecolor)
                 plt.close(fig)
@@ -1331,7 +1417,6 @@ def _render_pdf(layouts, dest: Path, appearance: str = "", paper: str = "a4") ->
     register_cjk_font()
     import matplotlib.pyplot as plt
     from matplotlib.backends.backend_pdf import PdfPages
-    from ezdxf.addons.drawing import Frontend
     from ezdxf.addons.drawing.matplotlib import MatplotlibBackend
     from ezdxf.addons.drawing.properties import RenderContext
 
@@ -1348,7 +1433,7 @@ def _render_pdf(layouts, dest: Path, appearance: str = "", paper: str = "a4") ->
                 ctx = RenderContext(layout.doc)
                 props = _page_properties(layout, appearance)
                 backend = MatplotlibBackend(ax, adjust_figure=False)
-                Frontend(ctx, backend, plot).draw_layout(
+                _plot_frontend()(ctx, backend, plot).draw_layout(
                     layout,
                     finalize=True,
                     layout_properties=props,

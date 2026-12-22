@@ -34,6 +34,8 @@ class TranslationLayoutTests(unittest.TestCase):
         note = doc.modelspace().add_mtext(target, dxfattribs={
             "insert": (10, 20), "char_height": 3, "width": 30,
         })
+        # Another note right above leaves no room to grow upwards.
+        doc.modelspace().add_line((0, 21), (60, 21))
         insert = note.dxf.insert
         count = fit_translated_labels(doc, [{"handle": note.dxf.handle,
             "source": "为传动轴出轴方向（带齿轮盒）", "target": target}])

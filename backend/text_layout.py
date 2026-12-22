@@ -18,6 +18,11 @@ LEAD_FONT_RE = re.compile(r"^\{?\\f[^;\\]*;")
 # A free-standing MTEXT may grow to this multiple of the Chinese width before
 # it has to shrink, as long as that space is empty.
 ROOM_CAP = 2.5
+# Two lines only when they let the label be this much larger than one line.
+WRAP_GAIN = 1.3
+# A label is in a table cell only when the rules above and below it are at
+# most this many text heights apart.
+CELL_ROOM = 4.0
 
 
 def _keep_mtext_baseline(entity, shrink: float) -> None:
@@ -98,6 +103,371 @@ def _free_width(entity, height: float, used: float, cache: dict) -> float | None
     walls = [max(xmin, edge) for handle, xmin, ymin, xmax, ymax in cache[key]
              if handle != own and ymax > low and ymin < top and xmax > edge]
     return min(walls) - x if walls else None
+
+
+def _layout_of(entity):
+    """The layout or block an entity is drawn in (an ATTRIB lives on its INSERT)."""
+    try:
+        if entity.dxftype() == "ATTRIB":
+            owner = entity.doc.entitydb.get(entity.dxf.get("owner", "")) if entity.doc else None
+            return owner.get_layout() if owner is not None else None
+        return entity.get_layout()
+    except Exception:
+        return None
+
+
+def _rules(layout) -> list[tuple[float, float, float, float]]:
+    """Straight segments (x0, y0, x1, y1) of every line and polyline in a layout.
+
+    Nested blocks are exploded, so table and title-block borders count wherever
+    they are drawn. Text is left out: a neighbour's unfitted translation must
+    not look like a cell wall.
+    """
+    from ezdxf import disassemble
+
+    found = []
+    try:
+        primitives = list(disassemble.recursive_decompose(layout))
+    except Exception:
+        primitives = list(layout)
+    for entity in primitives:
+        try:
+            kind = entity.dxftype()
+            if kind == "LINE":
+                points = [(entity.dxf.start.x, entity.dxf.start.y), (entity.dxf.end.x, entity.dxf.end.y)]
+            elif kind == "LWPOLYLINE":
+                points = [(float(x), float(y)) for x, y in entity.get_points("xy")]
+                if entity.closed and points:
+                    points.append(points[0])
+            elif kind == "POLYLINE" and not entity.is_3d_polyline and not entity.is_poly_face_mesh:
+                points = [(v.dxf.location.x, v.dxf.location.y) for v in entity.vertices]
+                if entity.is_closed and points:
+                    points.append(points[0])
+            else:
+                continue
+            found.extend((a[0], a[1], b[0], b[1]) for a, b in zip(points, points[1:]))
+        except Exception:
+            continue
+    return found
+
+
+def _anchor(entity, height: float):
+    """(x, band centre y, horizontal side) of a label: side is left/center/right."""
+    dxf = entity.dxf
+    if dxf.get("rotation", 0):
+        return None
+    if entity.dxftype() == "MTEXT":
+        attach = int(dxf.get("attachment_point", 1) or 1)
+        x, y = float(dxf.insert.x), float(dxf.insert.y)
+        side = ("left", "center", "right")[(attach - 1) % 3]
+        row = (attach - 1) // 3
+        centre = y - height / 2 if row == 0 else y if row == 1 else y + height / 2
+        return x, centre, side
+    halign, valign = int(dxf.get("halign", 0) or 0), int(dxf.get("valign", 0) or 0)
+    if halign in {3, 5}:
+        return None
+    if halign == 0 and valign == 0:
+        x, y = float(dxf.insert.x), float(dxf.insert.y)
+    else:
+        x, y = float(dxf.align_point.x), float(dxf.align_point.y)
+    if halign == 4:
+        return x, y, "center"
+    side = {0: "left", 1: "center", 2: "right"}[halign]
+    centre = {0: y + height / 2, 1: y + height / 2, 2: y, 3: y - height / 2}[valign]
+    return x, centre, side
+
+
+def _cell(entity, height: float, cache: dict):
+    """Free width and height of the table cell a label sits in, or None.
+
+    The walls are the nearest vertical rules that run past the label on each
+    side; the floor and ceiling are the nearest horizontal rules that run over
+    it. A label with no rule on a side it grows towards is not in a cell.
+    """
+    anchor = _anchor(entity, height)
+    layout = _layout_of(entity)
+    if anchor is None or layout is None:
+        return None
+    key = id(layout.block_record) if hasattr(layout, "block_record") else id(layout)
+    if key not in cache:
+        cache[key] = _rules(layout)
+    x, cy, side = anchor
+    tol = height * 0.2
+    low, top = cy - height * 0.25, cy + height * 0.25
+    left, right, below, above = [], [], [], []
+    for x0, y0, x1, y1 in cache[key]:
+        if abs(x1 - x0) <= tol and min(y0, y1) < low and max(y0, y1) > top:
+            wall = (x0 + x1) / 2
+            (left if wall < x - tol else right if wall > x + tol else []).append(wall)
+        elif abs(y1 - y0) <= tol and min(x0, x1) < x and max(x0, x1) > x:
+            rule = (y0 + y1) / 2
+            (below if rule < low else above if rule > top else []).append(rule)
+    near_left = max(left) if left else None
+    near_right = min(right) if right else None
+    if side == "center":
+        if near_left is None or near_right is None:
+            return None
+        width = 2 * min(x - near_left, near_right - x)
+    elif side == "left":
+        if near_right is None:
+            return None
+        width = near_right - x
+    else:
+        if near_left is None:
+            return None
+        width = x - near_left
+    # A cell has a floor and a ceiling close to the label; a free label whose
+    # nearest walls are the sheet frame is not in one.
+    if not above or not below:
+        return None
+    room = min(above) - max(below)
+    if room > height * CELL_ROOM:
+        return None
+    return max(0.0, width - height * 0.6), room
+
+
+def _line_room(entity, height: float, cache: dict) -> float | None:
+    """Width a label can take on its own line before it meets a drawn line.
+
+    Unlike ``_free_width`` this clips each segment to the text band, so a
+    slanted leader only blocks where it really passes the line of text (均压环
+    on a leader shelf). Text is not counted. None when nothing is in the way.
+    """
+    anchor = _anchor(entity, height)
+    layout = _layout_of(entity)
+    if anchor is None or layout is None:
+        return None
+    key = id(layout.block_record) if hasattr(layout, "block_record") else id(layout)
+    if key not in cache:
+        cache[key] = _rules(layout)
+    x, cy, side = anchor
+    low, top = cy - height * 0.4, cy + height * 0.4
+    tol = height * 0.2
+    left, right = [], []
+    for x0, y0, x1, y1 in cache[key]:
+        if max(y0, y1) < low or min(y0, y1) > top:
+            continue
+        if abs(y1 - y0) < 1e-9:
+            xs = (x0, x1)
+        else:
+            def at(y):
+                return x0 + (x1 - x0) * (y - y0) / (y1 - y0)
+            ya, yb = max(min(y0, y1), low), min(max(y0, y1), top)
+            xs = (at(ya), at(yb))
+        lo, hi = min(xs), max(xs)
+        if lo > x + tol:
+            right.append(lo)
+        elif hi < x - tol:
+            left.append(hi)
+    near_left = max(left) if left else None
+    near_right = min(right) if right else None
+    if side == "left":
+        room = None if near_right is None else near_right - x
+    elif side == "right":
+        room = None if near_left is None else x - near_left
+    elif near_left is None and near_right is None:
+        room = None
+    else:
+        room = 2 * min(x - near_left if near_left is not None else math.inf,
+                       near_right - x if near_right is not None else math.inf)
+    return None if room is None else max(0.0, room - height * 0.3)
+
+
+def _grow_left_on_shelf(entity, height: float, budget: float, needed: float,
+                        rules: dict, obstacles: dict) -> float | None:
+    """New width budget for a leader label that starts further left, or None.
+
+    A label on a leader shelf (均压环 on a 97-wide shelf, leader at the right
+    end) cannot grow right without crossing the leader, and shrinking it to
+    fit made it unreadable. When the space to its left is empty, the label
+    keeps ending at the knee and starts further left instead. Labels that
+    are not on a shelf (a list of notes) never move.
+    """
+    if entity.dxf.get("rotation", 0) or int(entity.dxf.get("attachment_point", 1) or 1) != 1:
+        return None
+    layout = _layout_of(entity)
+    if layout is None or not getattr(layout, "is_any_layout", False):
+        return None
+    key = id(layout.block_record) if hasattr(layout, "block_record") else id(layout)
+    if key not in rules:
+        rules[key] = _rules(layout)
+    x, top = float(entity.dxf.insert.x), float(entity.dxf.insert.y)
+    bottom = top - height
+    knees = []
+    for x0, y0, x1, y1 in rules[key]:
+        if abs(y1 - y0) > height * 0.05:
+            continue
+        y = (y0 + y1) / 2
+        start, end = min(x0, x1), max(x0, x1)
+        if bottom - height * 0.8 <= y <= bottom + height * 0.1 and abs(start - x) <= height * 0.5 and end > x + height:
+            knees.append((end, y))
+    shelf = None
+    for end, y in knees:
+        for x0, y0, x1, y1 in rules[key]:
+            if abs(y1 - y0) <= height * 0.05:
+                continue
+            if any(abs(px - end) <= height * 0.2 and abs(py - y) <= height * 0.2 for px, py in ((x0, y0), (x1, y1))):
+                shelf = (end, y)
+                break
+        if shelf:
+            break
+    if shelf is None:
+        return None
+    # It ends where the leader passes its line (the Chinese may already have
+    # touched it: its width is measured in our font, not the drawing's).
+    room = _line_room(entity, height, rules)
+    right_end = x + (min(budget, room) if room is not None else budget)
+    okey = layout.layout_key
+    if okey not in obstacles:
+        obstacles[okey] = _obstacles(layout)
+    own = entity.dxf.get("handle", "")
+    walls = [xmax for handle, xmin, ymin, xmax, ymax in obstacles[okey]
+             if handle != own and xmax < x - height * 0.1 and ymax > bottom and ymin < top]
+    start = right_end - needed
+    if walls:
+        start = max(start, max(walls) + height * 0.5)
+    if start >= x:
+        return None
+    insert = entity.dxf.insert
+    entity.dxf.insert = (start, insert.y, insert.z)
+    return right_end - start
+
+
+def _best_split(font, text: str) -> tuple[str, str] | None:
+    """Break a label at the word gap that makes its longer line shortest."""
+    gaps = [i for i, char in enumerate(text) if char == " "]
+    best = None
+    for i in gaps:
+        first, second = text[:i].rstrip(), text[i + 1:].lstrip()
+        if not first or not second:
+            continue
+        longest = max(font.text_width(first), font.text_width(second))
+        if best is None or longest < best[0]:
+            best = (longest, first, second)
+    return (best[1], best[2]) if best else None
+
+
+def _wrap_cell_label(entity, font, target, budget, height, room) -> float | None:
+    """Put a long MTEXT cell label on two lines when that keeps it larger.
+
+    Returns the new character height, or None when one line is as good. The
+    break is an explicit \\P so AutoCAD and the PDF wrap at the same word.
+    """
+    if not room or int(entity.dxf.get("attachment_point", 1) or 1) not in {4, 5, 6}:
+        return None
+    split = _best_split(font, target)
+    if split is None:
+        return None
+    one_line = budget / (font.text_width(target) * height)
+    two_lines = budget / (max(font.text_width(part) for part in split) * height)
+    spacing = float(entity.dxf.get("line_spacing_factor", 1) or 1) * 5 / 3
+    two_lines = min(two_lines * 0.95, 1.0, room * 0.85 / (height * (1 + spacing)))
+    if two_lines <= one_line * WRAP_GAIN:
+        return None
+    entity.text = "\\P".join(split)
+    return height * two_lines
+
+
+def _wrap_heading_upwards(entity, font, target, budget, height, cache) -> bool:
+    """Put a long top-attached MTEXT heading on two lines that grow upwards.
+
+    A heading such as 「按此条件生产的开关，电气参数如下：」 sits right on top of
+    its table and already fills its width, so the English would shrink to a
+    third. When the space above it is empty, the first line goes up there and
+    the second keeps the original line.
+    """
+    if entity.dxf.get("rotation", 0) or int(entity.dxf.get("attachment_point", 1) or 1) not in {1, 2, 3}:
+        return False
+    layout = entity.get_layout()
+    if layout is None or not getattr(layout, "is_any_layout", False):
+        return False
+    split = _best_split(font, target)
+    if split is None:
+        return False
+    one_line = budget / (font.text_width(target) * height) * 0.9
+    longest = max(font.text_width(part) for part in split)
+    scale = min(1.0, budget / (longest * height) * 0.95)
+    if scale <= one_line * WRAP_GAIN:
+        return False
+    spacing = float(entity.dxf.get("line_spacing_factor", 1) or 1) * 5 / 3
+    key = layout.layout_key
+    if key not in cache:
+        cache[key] = _obstacles(layout)
+    own = entity.dxf.get("handle", "")
+    x, top = float(entity.dxf.insert.x), float(entity.dxf.insert.y)
+    attach = int(entity.dxf.get("attachment_point", 1) or 1)
+
+    def fits(scale):
+        """(rise, wall): wall is where a left-attached top line must end,
+        None when nothing is in the way, or rise None when it is blocked."""
+        rise = scale * height * spacing - height * (1 - scale)
+        reach = longest * height * scale
+        x0 = {1: x, 2: x - reach / 2, 3: x - reach}[attach]
+        ceiling = top + rise + height * 0.3
+        wall = None
+        for handle, xmin, ymin, xmax, ymax in cache[key]:
+            # Anything reaching into the space the new top line takes: a note
+            # right above (whose box may hang down past this label's top when
+            # its font cannot be measured), a part outline, a leader.
+            if (handle == own or ymax <= top + height * 0.05 or ymin >= ceiling
+                    or xmax <= x0 or xmin >= x0 + reach):
+                continue
+            if attach == 1 and xmin > x + height * 0.3:
+                wall = xmin if wall is None else min(wall, xmin)
+            else:
+                return None, None
+        return rise, wall
+
+    rise, wall = fits(scale)
+    if rise is not None and wall is not None:
+        # Something stands at the far end of the top line (the outline of a
+        # part beside a leader label): make the lines short enough to stop
+        # before it.
+        scale = min(scale, (wall - x - height * 0.3) / (longest * height))
+        if scale <= one_line * WRAP_GAIN:
+            return False
+        rise, wall = fits(scale)
+        if wall is not None and x + longest * height * scale > wall - height * 0.3 + 1e-9:
+            return False
+    if rise is None:
+        return False
+    entity.text = "\\P".join(split)
+    entity.dxf.char_height = height * scale
+    insert = entity.dxf.insert
+    entity.dxf.insert = (insert.x, insert.y + rise, insert.z)
+    return True
+
+
+def _match_table_labels(labels, height_of) -> int:
+    """Give labels stacked in one table column, or side by side in one header
+    row, the size of the smallest of them.
+
+    A Chinese column such as 对地 / 相间 / 触头间 has labels of nearly one width,
+    so each fits on its own; in English "To earth" stays large while "Between
+    contacts" shrinks, and the column looks broken.
+    """
+    groups: dict[tuple, list] = {}
+    for entity, layout_key, anchor, height in labels:
+        x, cy, side = anchor
+        step = max(height, 1e-6)
+        common = (layout_key, entity.dxftype(), side, entity.dxf.get("layer", ""),
+                  entity.dxf.get("style", ""))
+        groups.setdefault(("col", round(x / step)) + common, []).append(entity)
+        if entity.dxftype() == "MTEXT" and float(entity.dxf.get("width", 0) or 0):
+            groups.setdefault(("row", round(cy / step), round(height, 3),
+                               round(float(entity.dxf.width), 1)) + common, []).append(entity)
+    changed = 0
+    for members in groups.values():
+        if len(members) < 2:
+            continue
+        smallest = min(height_of(entity) for entity in members)
+        for entity in members:
+            current = height_of(entity)
+            if current > smallest + 1e-9:
+                key = "char_height" if entity.dxftype() == "MTEXT" else "height"
+                entity.dxf.set(key, smallest)
+                changed += 1
+    return changed
 
 
 def _split_two_lines(entity, font, lines, budget, height, width_factor) -> bool:
@@ -228,7 +598,9 @@ def fit_translated_labels(doc, rows) -> int:
     changed = 0
     seen = set()
     obstacles: dict = {}
+    rules: dict = {}
     free_labels = []
+    cell_labels = []
     for row in rows:
         handle = row.get("handle") or ""
         source = row.get("source") or ""
@@ -255,13 +627,33 @@ def fit_translated_labels(doc, rows) -> int:
         width_factor = 1.0 if is_mtext else float(entity.dxf.get("width", 1) or 1)
         measured_room = False
         budget = font.text_width(source) * height * width_factor
+        column = float(entity.dxf.get("width", 0) or 0) if is_mtext else 0.0
+        cell = None
+        if not is_mtext and entity.dxf.get("halign", 0) not in {3, 5}:
+            # A title-block or table label may use its whole cell, not just
+            # the width the Chinese took (设 计 sits in a cell four times wider).
+            cell = _cell(entity, height, rules)
+            if cell is not None:
+                budget = max(budget, cell[0])
         if is_mtext:
-            column = float(entity.dxf.get("width", 0) or 0)
             if column > 0:
-                # The column is the cell. Short CJK labels leave most of it empty,
-                # so use it (as a hand-finished drawing does), but never more than
-                # twice the original label so oversized MTEXT boxes stay safe.
-                budget = min(column * 0.96, budget * 2)
+                cell = _cell(entity, height, rules)
+                if cell is not None:
+                    # The real cell between its rules: a table header's MTEXT
+                    # box often spans several cells, so the column alone lets
+                    # the label run into its neighbour.
+                    budget = min(column * 0.96, max(cell[0], budget))
+                else:
+                    # The column is the cell. Short CJK labels leave most of it
+                    # empty, so use it (as a hand-finished drawing does), but
+                    # never more than twice the original label so oversized
+                    # MTEXT boxes stay safe, and never across a drawn line
+                    # (a label on a leader shelf stops before the leader).
+                    grown = min(column * 0.96, budget * 2)
+                    room = _line_room(entity, height, rules)
+                    if room is not None:
+                        grown = min(grown, max(budget, room))
+                    budget = grown
             else:
                 # No column: a drawing title, say. It may run on into empty
                 # space up to whatever comes next on its line (often the sheet
@@ -277,9 +669,29 @@ def fit_translated_labels(doc, rows) -> int:
         needed = font.text_width(target) * height * width_factor
         if not needed or not budget:
             continue
-        if is_mtext and not float(entity.dxf.get("width", 0) or 0):
+        if is_mtext and column and cell is None and min(needed, column * 0.96) > budget:
+            # The MTEXT column still caps it: AutoCAD wraps text wider than that.
+            grown = _grow_left_on_shelf(entity, height, budget, min(needed, column * 0.96), rules, obstacles)
+            if grown is not None:
+                budget = grown
+        if is_mtext and not column:
             free_labels.append((entity, source, height))
+        if cell is not None:
+            anchor = _anchor(entity, height)
+            layout = _layout_of(entity)
+            if anchor is not None and layout is not None:
+                cell_labels.append((entity, id(layout), anchor, height))
         stretched = not is_mtext and entity.dxf.get("halign", 0) in {3, 5}
+        if is_mtext and column and cell is not None and needed > budget:
+            wrapped = _wrap_cell_label(entity, font, target, budget, height, cell[1])
+            if wrapped is not None:
+                entity.dxf.char_height = wrapped
+                changed += 1
+                continue
+        if (is_mtext and column and needed > budget
+                and _wrap_heading_upwards(entity, font, target, budget, height, obstacles)):
+            changed += 1
+            continue
         if needed <= budget:
             if stretched and needed < budget:
                 # FIT/ALIGNED would stretch a short code such as "OLTC" across
@@ -305,4 +717,8 @@ def fit_translated_labels(doc, rows) -> int:
         if not is_mtext and entity.dxf.get("halign", 0) not in {3, 5}:
             entity.dxf.width = width_factor * ratio / height_scale
         changed += 1
-    return changed + _match_twin_labels(free_labels)
+    def height_of(entity):
+        return float(entity.dxf.get("char_height" if entity.dxftype() == "MTEXT" else "height", 0) or 0)
+
+    return (changed + _match_twin_labels(free_labels)
+            + _match_table_labels(cell_labels, height_of))
