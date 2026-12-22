@@ -1,45 +1,92 @@
 """Read-only checks in drawing units, using the same anchors as the fitter."""
 import re
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 
 from backend import text_layout as layout
-from backend.drawings import REGULAR_EXTRACT, extract_preview, looks_like_person_name
+from backend.drawings import REGULAR_EXTRACT, extract_preview, _decode_unicode_escapes
+from backend.protection import DEFAULT
 from backend.languages import mode_key
 from backend.translator import decode_oda_mbcs_escapes
 
 
-def source_text(text, lang):
-    if looks_like_person_name(text):
+def source_text(text, lang, protection=DEFAULT):
+    if protection.whole(text):
         return False
     patterns = {"zh": r"[\u3400-\u9fff]", "ja": r"[\u3040-\u9fff]", "ko": r"[가-힣]",
                 "ru": r"[А-я]", "ar": r"[\u0600-\u06ff]"}
     pattern = patterns.get(lang.lower().split("-")[0], r"[a-zA-ZÀ-ž]{2,}")
-    if pattern == r"[a-zA-ZÀ-ž]{2,}" and re.fullmatch(r"[A-Z0-9./_-]*\d[A-Z0-9./_-]*", text):
-        return False
+    for token in protection.tokens(text):
+        text = text.replace(token, " ")
     return bool(re.search(pattern, text))
 
 
-def warnings_for(doc, path, lang):
-    refs = []
+def xref_records(doc, path):
+    parent = Path(path).parent
     for block in doc.blocks:
         dxf = block.block.dxf
-        ref = dxf.get("xref_path", "")
-        if ref or dxf.flags & 12:
-            target = Path(path).parent / ref.replace("\\", "/")
-            refs.append(dict(name=block.name, path=ref, resolved=target.is_file()))
+        ref = dxf.get("xref_path", "") or ""
+        if not (ref or dxf.flags & 12):
+            continue
+        local = Path(ref.replace("\\", "/"))
+        target = None
+        # Avoid probing remote drive shares embedded in received drawings.
+        candidates = [parent / local.name]
+        if not local.is_absolute() and not PureWindowsPath(ref).anchor:
+            candidates.insert(0, parent / local)
+        for candidate in candidates:
+            try:
+                if candidate.suffix.lower() in {".dxf", ".dwg"} and candidate.is_file():
+                    target = str(candidate.resolve())
+                    break
+            except (OSError, RuntimeError, ValueError):
+                continue
+        yield dict(name=block.name, path=ref, resolved=bool(target), target=target)
+
+
+def proxy_texts(entity):
+    tags = getattr(entity, "acdb_proxy_entity", None) or ()
+    chunks = []
+    for tag in tags:
+        if isinstance(tag.value, str):
+            yield tag.value
+        elif isinstance(tag.value, bytes) and tag.code == 310:
+            chunks.append(tag.value)
+    try:
+        for child in entity.virtual_entities():
+            if hasattr(child, "plain_text"):
+                yield child.plain_text()
+            elif child.dxf.hasattr("text"):
+                yield child.dxf.text
+    except Exception:
+        pass  # Unsupported graphics can still have readable binary text.
+    data = getattr(entity, "proxy_graphic", None) or b"".join(chunks)
+    for part in data.split(b"\0"):
+        for encoding in ("utf8", "gbk"):
+            try:
+                value = part.decode(encoding)
+            except UnicodeError:
+                continue
+            if value.isprintable() and re.search(r"[\u3400-\u9fff]", value):
+                yield value
+            break
+    # Binary graphic records may start at either byte alignment.
+    for offset in (0, 1):
+        decoded = data[offset:].decode("utf-16-le", errors="replace")
+        for part in decoded.split("\0"):
+            match = re.search(r"[\u3400-\u9fff][\u3400-\u9fff A-Za-z0-9.-]{0,511}$", part)
+            if match:
+                yield match[0]
+
+
+def warnings_for(doc, path, lang):
+    refs = list(xref_records(doc, path))
     proxies = []
     for entity in doc.entitydb.values():
         if entity.dxftype() != "ACAD_PROXY_ENTITY":
             continue
-        values = [tag.value for tag in getattr(entity, "acdb_proxy_entity", None) or ()
-                  if isinstance(tag.value, str)]
-        try:
-            values.extend(e.plain_text() for e in entity.virtual_entities() if hasattr(e, "plain_text"))
-        except Exception:
-            pass  # Third-party graphics can contain unsupported records.
-        for value in set(values):
-            text = decode_oda_mbcs_escapes(value)
-            if source_text(text, lang):
+        for value in sorted(set(proxy_texts(entity))):
+            text = _decode_unicode_escapes(decode_oda_mbcs_escapes(value))
+            if re.search(r"[\u3400-\u9fff]", text) or source_text(text, lang):
                 proxies.append(dict(handle=entity.dxf.handle, layer=entity.dxf.layer, text=text))
     return proxies, refs
 
@@ -128,7 +175,7 @@ def verify_drawing(path, *, source_lang="zh-Hans", include_blocks=True, **filter
     preview = extract_preview(str(path), mode=mode_key(source_lang, "en"), inspect="verify",
                               **{**options, **filters})
     left = [dict(handle=r["handle"], type=r["type"], layer=r["layer"], text=r["source"],
-                 location=r["location"]) for r in preview["items"] if source_text(r["source"], source_lang)]
+                 location=r["location"]) for r in preview["items"] if source_text(r["source"], source_lang, filters.get("protection", DEFAULT))]
     issues = preview["layout_collisions"]
     return dict(path=str(path), ok=not left and not issues, leftover_source=left,
                 proxy_warnings=preview["proxy_warnings"], xref_warnings=preview["xrefs"],

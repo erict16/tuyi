@@ -4,6 +4,10 @@
 
 v0.4.0 通过 `tuyi glossary list|lookup|validate` 查看术语。用 `tuyi extract` 预填本地术语，用 `tuyi apply --map` 写回。下文中的窗口操作仅适用于旧版。
 
+## v0.4.0 工业词库
+
+中译英可用 `--glossary transformer,electrical,mechanical,./project.json`。后加载的同名词条优先。选用 `switch` 或 `all` 时，华明开关词库最后合并。`all` 还按文件名顺序加载 `TUYI_GLOSSARY_DIR` 下的 YAML 和 JSON。可用中英文键值对、`context_zh_to_en` 映射或包含 `source` 和 `target` 的词条列表。变压器词库的 `nameplate_abbreviations` 提供短标签参考。保护规则和外部参照选项见 [CLI 说明](pypi.md#industrial-drawings)。
+
 ## 翻译优先级
 
 同一条完整 CAD 文字按以下顺序处理：项目术语包、我的术语、内置 YAML 术语、翻译记忆、DeepL 或 Azure Translator。术语和翻译记忆都只对清洗后的完整文字精确匹配；项目术语可以额外限定“图层包含”条件。

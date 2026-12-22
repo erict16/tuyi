@@ -9,6 +9,7 @@ from pathlib import Path
 
 import deepl
 import yaml
+from functools import lru_cache
 
 def _print_safe(text: str) -> None:
     try:
@@ -61,12 +62,17 @@ def decode_oda_mbcs_escapes(value: str) -> str:
             return match.group(0)
     return ODA_MBCS_ESCAPE_RE.sub(decode_match, str(value or ""))
 
+@lru_cache(maxsize=32)
+def _yaml_file(path, modified):
+    return yaml.safe_load(path.read_text("utf-8-sig")) or {}
+
+
 def load_yaml_data(filename):
     from backend.config import resolve_glossary_dirs
     for directory in resolve_glossary_dirs():
         path = directory / Path(filename).name
         if path.is_file():
-            return yaml.safe_load(path.read_text("utf-8")) or {}
+            return _yaml_file(path, path.stat().st_mtime_ns)
     return {}
 
 
@@ -279,52 +285,70 @@ def transformer_zh_to_en_context() -> dict:
 
 
 def merged_zh_to_en_context() -> dict:
-    """Architectural YAML, then transformer terms, then the switch workbook and its locks."""
-    base = load_yaml_data("glossaries/translation_context_zh_to_en.yaml").get("context_zh_to_en") or {}
-    return _clean_pairs(base, transformer_zh_to_en_context(), switch_zh_to_en_context())
+    return _pack_context("all")
 
 
 NAMED_GLOSSARIES = {
-    "all": "全部内置",
-    "switch": "开关",
-    "transformer": "变压器",
-    "off": "不用内置",
+    "all": "全部内置", "switch": "开关", "transformer": "变压器",
+    "electrical": "电气", "mechanical": "机械", "architecture": "建筑", "off": "不用内置",
 }
 
 
 def normalize_builtin_glossary(name: str) -> str:
-    text = str(name or "").strip()
-    key = text.casefold()
-    aliases = {
-        "": "all",
-        "all": "all",
-        "全部": "all",
-        "switch": "switch",
-        "开关": "switch",
-        "transformer": "transformer",
-        "变压器": "transformer",
-        "off": "off",
-        "none": "off",
-        "关": "off",
-    }
-    if text in aliases:
-        return aliases[text]
-    if key in aliases:
-        return aliases[key]
-    raise ValueError("没有这个词库。可用：all、switch、transformer、off，或一个术语 JSON 路径")
+    aliases = {v: k for k, v in NAMED_GLOSSARIES.items()}
+    aliases.update({"全部": "all", "none": "off", "关": "off"})
+    result = []
+    for part in (str(name or "").strip() or "all").split(","):
+        text = part.strip()
+        key = aliases.get(text.casefold(), text.casefold())
+        if key in NAMED_GLOSSARIES:
+            result.append(key)
+        elif Path(text).suffix.lower() in {".json", ".yaml", ".yml"} and Path(text).expanduser().is_file():
+            result.append(text)
+        else:
+            raise ValueError(f"没有这个词库：{text}")
+    return ",".join(result)
+
+
+def _custom_pairs(path):
+    data = _yaml_file(path, path.stat().st_mtime_ns)
+    if isinstance(data, dict):
+        for key in ("context_zh_to_en", "terms", "items"):
+            if key in data:
+                data = data[key]
+                break
+    if isinstance(data, list):
+        return {row["source"]: row["target"] for row in data if row.get("mode", "zh_to_en") == "zh_to_en"}
+    if not isinstance(data, dict):
+        raise ValueError(f"Invalid glossary: {path}")
+    return data
+
+
+def _pack_context(chosen):
+    groups = []
+    packs = chosen.split(",")
+    from backend.config import resolve_glossary_dirs
+    shared = resolve_glossary_dirs()[:-1]
+    for key in packs:
+        if key == "all":
+            groups.append(_pack_context("architecture,electrical,mechanical,transformer"))
+            for directory in shared:
+                for path in sorted(directory.glob("*")):
+                    if path.is_file() and path.suffix.lower() in {".yaml", ".yml", ".json"}:
+                        groups.append(_custom_pairs(path))
+        elif key in {"architecture", "transformer", "electrical", "mechanical"}:
+            stem = "translation_context" if key == "architecture" else key
+            groups.append(load_yaml_data(f"glossaries/{stem}_zh_to_en.yaml").get("context_zh_to_en"))
+        elif key not in {"switch", "off"}:
+            groups.append(_custom_pairs(Path(key).expanduser()))
+    if "switch" in packs or "all" in packs:
+        groups.append(switch_zh_to_en_context())
+    return _clean_pairs(*groups)
 
 
 def apply_builtin_glossary(translator, name: str = "all") -> str:
-    """Point zh→en glossary lookup at all, switch-only, or nothing."""
     chosen = normalize_builtin_glossary(name)
-    if chosen == "switch":
-        context = switch_zh_to_en_context()
-    elif chosen == "transformer":
-        context = transformer_zh_to_en_context()
-    elif chosen == "off":
-        context = {}
-    else:
-        context = merged_zh_to_en_context()
+    context = _pack_context(chosen)
     config = translator.language_configs["zh_to_en"]
     config["context"] = context
     config["glossary"] = {str(key).casefold(): value for key, value in context.items()}
@@ -941,7 +965,7 @@ class CADChineseTranslator:
         items = [
             item
             for item in marked
-            if item_passes_text_filters(
+            if not (skip_numbers or skip_dupes or skip_nonsource) or item_passes_text_filters(
                 item,
                 skip_numbers=skip_numbers,
                 skip_dupes=skip_dupes,

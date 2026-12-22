@@ -26,6 +26,7 @@ from backend.cad import (
 from backend.languages import split_mode
 from backend.mtext_runs import map_translatable
 from backend.sheet_pdf import frame_document, paperspace_has_entities, plot_extents, register_cad_fonts, sheet_frames
+from backend.protection import DEFAULT
 from backend.styles import register_cjk_font, rewrite_shx_styles
 from backend.table_csv import apply_table_rows, export_table_csv, parse_table_csv
 from backend.table_xlsx import export_table_xlsx, parse_table_payload
@@ -301,10 +302,12 @@ def item_passes_text_filters(
     skip_numbers: bool = True,
     skip_dupes: bool = True,
     skip_nonsource: bool = True,
-    translation_mode: str = "zh_to_en",
+    raw_preview=False, protection=DEFAULT, translation_mode: str = "zh_to_en",
 ) -> bool:
     source = _as_text(item.get("source") or item.get("original_text"))
-    if looks_like_person_name(source):
+    if raw_preview:
+        return not (protection.enabled and looks_like_person_name(source))
+    if protection.whole(source) and (skip_numbers or not source.isdecimal()):
         return False
     if skip_dupes and item.get("duplicate"):
         return False
@@ -447,7 +450,7 @@ def extract_preview(
     include_locked: bool = False,
     include_off: bool = False,
     enable_v02: bool = False,
-    inspect="", strict_blocks=False, layers=(), exclude_layers=(), include_dims=True, include_tables=True,
+    protection=DEFAULT, inspect="", strict_blocks=False, layers=(), exclude_layers=(), include_dims=True, include_tables=True,
     skip_numbers: bool = False,
     skip_dupes: bool = False,
     skip_nonsource: bool = False,
@@ -526,14 +529,16 @@ def extract_preview(
             for row in rows
             if item_passes_text_filters(
                 row,
+                raw_preview=not (skip_numbers or skip_nonsource or skip_dupes or inspect),
                 skip_numbers=skip_numbers,
                 skip_dupes=skip_dupes,
                 skip_nonsource=skip_nonsource,
-                translation_mode=mode,
+                translation_mode=mode, protection=protection,
             )
         ]
         for index, row in enumerate(rows):
             row["id"] = index
+            row["protected_tokens"] = protection.tokens(row["source"])
         seen = {row["source"]: index for index, row in enumerate(rows) if not row.get("duplicate")}
         extra = {}
         if inspect:
@@ -567,7 +572,7 @@ def translate_rows(
     skip_dupes: bool = False,
     skip_nonsource: bool = False,
     use_glossary: bool = True,
-    builtin_glossary: str = "all",
+    builtin_glossary: str = "all", protection=DEFAULT,
 ) -> dict:
     split_mode(mode)
     items = [
@@ -578,7 +583,7 @@ def translate_rows(
             skip_numbers=skip_numbers,
             skip_dupes=skip_dupes,
             skip_nonsource=skip_nonsource,
-            translation_mode=mode,
+            translation_mode=mode, protection=protection,
         )
     ]
     from backend.translator import apply_builtin_glossary
@@ -607,6 +612,18 @@ def translate_rows(
         used = {"glossary": False, "mt": False, "needs": False}
 
         def translate_run(text: str) -> str:
+            if protection.whole(text):
+                return text
+            if protection.tokens(text):
+                hit = translator.glossary_hit(text, mode, layer)
+                if hit:
+                    protection.check(text, hit)
+                    used["glossary"] = True
+                    return hit
+            space = not split_mode(mode)[1].startswith(("zh", "ja", "ko"))
+            return protection.translate(text, translate_part, space=space)
+
+        def translate_part(text: str) -> str:
             hit = translator.glossary_hit(text, mode, layer)
             if hit:
                 used["glossary"] = True
@@ -629,6 +646,8 @@ def translate_rows(
             translated = translate_run(source)
             row["target"] = translated
             row["target_raw"] = translated
+        if row["target"] and not used["needs"]:
+            protection.check(source, row["target"])
         if used["needs"] and not used["glossary"] and not used["mt"]:
             row["target"] = ""
             row["target_raw"] = ""
@@ -697,6 +716,7 @@ def writeback_rows(
     items: list[dict],
     *,
     output_dir: str = "",
+    font_override="",
     output_name: str = "",
     mode: str = "zh_to_en",
     include_blocks: bool = False,
@@ -771,7 +791,7 @@ def writeback_rows(
                     translator._sync_attrib_tags(doc, item.get("source") or "", target)
                 written += 1
         clear_run_members(doc, writable)
-        rewrite_shx_styles(doc, translator.safe_log)
+        rewrite_shx_styles(doc, translator.safe_log, target_lang=split_mode(mode)[1], font_override=font_override)
         from backend.text_layout import fit_translated_labels
         fit_translated_labels(doc, writable)
         try:
@@ -872,19 +892,20 @@ def translate_drawing(
     *,
     mode: str = "zh_to_en",
     output_dir: str = "",
+    font_override="",
     output_name: str = "",
     translate_filename: bool = False,
     project_package_path: str = "",
     provider: str = "deepl",
     engine: dict | None = None,
     style: str = "纯译文",
-    builtin_glossary: str = "all",
+    builtin_glossary: str = "all", protection=DEFAULT,
     **filters,
 ) -> dict:
     """Open → extract → glossary-first translate → write-back. Same as 常规 写回."""
     split_mode(mode)
     engine = engine or {}
-    preview = extract_preview(path, mode=mode, **{**REGULAR_EXTRACT, **filters})
+    preview = extract_preview(path, mode=mode, protection=protection, **{**REGULAR_EXTRACT, **filters})
     translated = translate_rows(
         preview["items"],
         mode=mode,
@@ -894,7 +915,7 @@ def translate_drawing(
         skip_numbers=REGULAR_EXTRACT["skip_numbers"],
         skip_dupes=REGULAR_EXTRACT["skip_dupes"],
         skip_nonsource=REGULAR_EXTRACT["skip_nonsource"],
-        builtin_glossary=builtin_glossary,
+        builtin_glossary=builtin_glossary, protection=protection,
     )
     named = strip_cad_suffix(output_name)
     if not named:
@@ -927,7 +948,7 @@ def translate_drawing(
         path,
         translated["items"],
         output_dir=output_dir,
-        output_name=named,
+        output_name=named, font_override=font_override,
         mode=mode,
         include_blocks=REGULAR_EXTRACT["include_blocks"],
         style=style,
@@ -1032,9 +1053,10 @@ def _legacy_plot_text(value: str) -> str:
 _SYMBOL_STYLE = "TUYI_SYMBOL"
 _ARIAL_CANDIDATES = (
     Path("/System/Library/Fonts/Supplemental/Arial.ttf"),
+    Path("/usr/share/fonts/truetype/liberation2/LiberationSans-Regular.ttf"),
+    Path("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"),
     Path(os.environ.get("WINDIR", r"C:\Windows")) / "Fonts" / "arial.ttf",
 )
-_GREEK_DELTA = ("δ", "Δ")
 # Same glyph, different code point: the micro sign is in the bundled font.
 _PLOT_SWAPS = {"\u03bc": "\u00b5"}
 _CJK_CHAR = re.compile(r"[\u3400-\u9fff\uf900-\ufaff]")
@@ -1054,39 +1076,33 @@ def _font_chars(path: Path | None) -> set[int]:
         try:
             from fontTools.ttLib import TTFont
 
-            with TTFont(key, lazy=True) as face:
+            with TTFont(key, lazy=True, fontNumber=0) as face:
                 _cmaps[key] = set(face.getBestCmap())
         except Exception:
             _cmaps[key] = set()
     return _cmaps[key]
 
 
-def _needs_symbol_font(text: str) -> bool:
-    """True when a Latin-only label has characters Noto lacks but Arial has.
+_ENGINEERING = frozenset("ØΦ±°µμΩ△∠≤≥×²³□δΔ")
 
-    Chinese labels stay on Noto: Arial has no CJK, so switching them would lose
-    far more than the one symbol.
-    """
-    if any(char in text for char in _GREEK_DELTA):
-        return True
-    if _CJK_CHAR.search(text):
-        return False
+
+def _symbol_style(doc, text):
+    """Choose a face covering the complete label, including mixed CJK."""
     from backend.styles import bundled_font_path
-
-    noto = _font_chars(bundled_font_path())
-    if not noto:
-        return False
-    missing = {ord(char) for char in text if ord(char) > 0x7F and ord(char) not in noto}
-    return bool(missing) and missing <= _font_chars(_arial_ttf())
-
-
-def _symbol_style(doc) -> str:
-    arial = _arial_ttf()
-    if arial is None:
+    required = {ord(c) for c in text if c.isprintable()}
+    if not _ENGINEERING.intersection(text) and required <= _font_chars(bundled_font_path()):
         return ""
-    if _SYMBOL_STYLE not in doc.styles:
-        doc.styles.add(_SYMBOL_STYLE, font=arial.name)
-    return _SYMBOL_STYLE
+    win = Path(os.environ.get("WINDIR", "C:/Windows")) / "Fonts"
+    candidates = (*_ARIAL_CANDIDATES, win / "seguisym.ttf", win / "malgun.ttf",
+                  win / "msyh.ttc", Path("/Library/Fonts/Arial Unicode.ttf"),
+                  Path("/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc"))
+    for font in candidates:
+        if required <= _font_chars(font):
+            style = _SYMBOL_STYLE if font == _arial_ttf() else f"{_SYMBOL_STYLE}_{font.stem}"
+            if style not in doc.styles:
+                doc.styles.add(style, font=font.name)
+            return style
+    return ""
 
 
 # One plain font code wrapping a whole label, as CAXA writes on titles:
@@ -1113,7 +1129,6 @@ def _drop_lone_font_code(text: str) -> str:
 
 
 def _prepare_plot_text(doc) -> None:
-    greek = []
     for entity in list(doc.entitydb.values()):
         if entity.dxftype() not in {"TEXT", "MTEXT", "ATTRIB", "ATTDEF"}:
             continue
@@ -1135,15 +1150,10 @@ def _prepare_plot_text(doc) -> None:
         if swapped != text:
             text = swapped
             entity.dxf.text = text
-        if _needs_symbol_font(text):
-            greek.append(entity)
-    if not greek:
-        return
-    symbol = _symbol_style(doc)
-    if not symbol:
-        return
-    for entity in greek:
-        entity.dxf.style = symbol
+        if any(ord(c) > 127 for c in text):
+            symbol = _symbol_style(doc, text)
+            if symbol:
+                entity.dxf.style = symbol
 
 
 _PLOT_FRONTEND = None
@@ -1339,6 +1349,7 @@ def export_pdf(
         frames = []
         if not layout_name and not paperspace_has_entities(doc):
             frames = sheet_frames(doc)
+        rewrite_shx_styles(doc, target_lang="zh")
         if len(frames) >= 2:
             paper = _sheet_paper(paper, frames)
             _prepare_plot_text(doc)
@@ -1346,7 +1357,6 @@ def export_pdf(
                 apply_pdf_style(doc, items or [], style)
             page_count = _render_sheet_pdf(doc, frames, dest, appearance, paper, png_dpi)
         else:
-            rewrite_shx_styles(doc)
             _prepare_plot_text(doc)
             if style != "纯译文":
                 apply_pdf_style(doc, items or [], style)
@@ -1554,26 +1564,50 @@ def drawing_inputs(inputs):
         raise ValueError("没有找到 CAD 图纸")
 
 
-def extract_bundle(inputs, *, mode="zh_to_en", glossary="all", project_package_path="", **filters):
+def follow_references(inputs, warnings):
+    from backend.verify import xref_records
+    queue = list(drawing_inputs(inputs))
+    seen = {Path(path) for path, _ in queue}
+    for path, relative in queue:
+        yield path, relative
+        try:
+            with open_work_dxf(path) as work:
+                refs = list(xref_records(_read_dxf(work), path))
+        except Exception as exc:
+            warnings.setdefault(path, []).append(dict(file=path, error=str(exc)))
+            continue
+        for ref in refs:
+            if not ref["resolved"]:
+                warnings.setdefault(path, []).append(dict(file=path, **ref))
+                continue
+            target = Path(ref["target"])
+            if target not in seen:
+                seen.add(target)
+                queue.append((str(target), relative / target.parent.relative_to(Path(path).parent)
+                              if target.is_relative_to(Path(path).parent) else Path()))
+
+
+def extract_bundle(inputs, *, follow_xrefs=False, mode="zh_to_en", glossary="all", project_package_path="", **filters):
     """One editable target per source, with every occurrence retained."""
     entries = {}
     proxies, xrefs, files = [], [], []
-    for path, _ in drawing_inputs(inputs):
+    warnings = {}
+    for path, _ in (follow_references(inputs, warnings) if follow_xrefs else drawing_inputs(inputs)):
         preview = extract_preview(path, mode=mode, inspect="extract", **{**REGULAR_EXTRACT, **filters})
         files.append(path)
         proxies.extend(dict(w, file=path) for w in preview["proxy_warnings"])
         xrefs.extend(dict(w, file=path) for w in preview["xrefs"])
         for row in preview["items"]:
             text = row["source"]
-            item = entries.setdefault(text, dict(source=text, target="", layer=row["layer"], occurrences=[]))
+            item = entries.setdefault(text, dict(source=text, target="", layer=row["layer"], protected_tokens=row["protected_tokens"], occurrences=[]))
             item["occurrences"].append(dict(file=path, **{k: row[k] for k in
                 ("handle", "field", "layer", "type", "location", "cell_width", "char_budget") if k in row}))
             for key in ("cell_width", "char_budget"):
                 if key in row:
                     item[key] = min(item.get(key, row[key]), row[key])
     items = translate_rows(list(entries.values()), mode=mode, provider="off",
-                           project_package_path=project_package_path, builtin_glossary=glossary)["items"]
-    return dict(format="tuyi/v1", mode=mode, files=files, items=items, unique=len(items),
+                           project_package_path=project_package_path, builtin_glossary=glossary, protection=filters.get("protection", DEFAULT))["items"]
+    return dict(format="tuyi/v1", xref_warnings=[w for group in warnings.values() for w in group], mode=mode, files=files, items=items, unique=len(items),
                 count=sum(len(i["occurrences"]) for i in items), proxy_warnings=proxies, xrefs=xrefs)
 
 
@@ -1597,11 +1631,11 @@ def read_translation_map(path, mode="zh_to_en"):
 
 
 def apply_translation_map(path, map_file, *, mode="zh_to_en", output_dir="", output_name="",
-                          style="纯译文", translate_filename=False, preserve_tree=False):
+                          style="纯译文", translate_filename=False, preserve_tree=False, protection=DEFAULT, font_override=""):
     if isinstance(path, (list, tuple)) or Path(path).is_dir():
         return [apply_translation_map(p, map_file, mode=mode, style=style,
                     output_dir=str(Path(resolve_output_dir(output_dir)) / rel) if preserve_tree else output_dir,
-                    translate_filename=translate_filename) for p, rel in drawing_inputs(path)]
+                    translate_filename=translate_filename, protection=protection, font_override=font_override) for p, rel in drawing_inputs(path)]
     path = str(path)
     imported = read_translation_map(map_file, mode)
     translations = {}
@@ -1610,7 +1644,7 @@ def apply_translation_map(path, map_file, *, mode="zh_to_en", output_dir="", out
         translations[row["source"]] = row["target"]
         for occurrence in row.get("occurrences", []):
             scoped.add((occurrence["file"], occurrence["handle"], occurrence["field"]))
-    filters = dict(REGULAR_EXTRACT)
+    filters = dict(REGULAR_EXTRACT, protection=protection)
     original = str(Path(path).resolve())
     restrict = any(f == original for f, _, _ in scoped)
     if restrict:
@@ -1620,6 +1654,8 @@ def apply_translation_map(path, map_file, *, mode="zh_to_en", output_dir="", out
         if restrict and (original, row["handle"], row["field"]) not in scoped:
             row["excluded"] = True
             continue
+        if translations.get(row["source"]):
+            protection.check(row["source"], translations[row["source"]])
         row.update(target=translations.get(row["source"], ""), via="edit", selected=True)
     if not output_name:
         stem = Path(path).stem
@@ -1627,4 +1663,4 @@ def apply_translation_map(path, map_file, *, mode="zh_to_en", output_dir="", out
             stem = sanitize_filename_stem(_CJK_RUN.sub(lambda m: translations.get(m[0], m[0]), stem))
         output_name = build_output_name(mode, stem, translate_filename=translate_filename)
     return writeback_rows(path, items, output_dir=output_dir, output_name=output_name,
-                          style=style, mode=mode, include_blocks=True)
+                          style=style, mode=mode, include_blocks=True, font_override=font_override)

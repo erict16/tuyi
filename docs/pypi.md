@@ -40,6 +40,20 @@ tuyi pdf out --png --dpi 180 --output-dir previews
 The bundle groups identical text and keeps every occurrence. The smallest cell sets the character budget.
 Verification exits with 1 for residual source text or layout collisions. Proxy and XREF warnings are advisory.
 Use `--offline --provider off` with translate for local glossary matches only.
+
+### Industrial drawings
+
+```console
+tuyi extract main.dxf --follow-xrefs --glossary transformer,electrical,./project.json --protect-file keep.txt -o terms.json
+tuyi apply main.dxf --follow-xrefs --protect-file keep.txt --map terms.json --output-dir out --font auto
+tuyi verify out --protect-file keep.txt --json
+```
+
+Use the same protection options throughout a job. Codes and title-block names are skipped by default. Each mixed label lists its `protected_tokens`. Providers receive only unprotected fragments. Apply rejects a changed or missing token. Repeat `--protect-regex PATTERN` or `--protect-file PATH` to add rules. UTF-8 rule files take one pattern per line. Start a comment with `#` or use `literal:` for exact text containing regex punctuation. `--no-protect-codes` disables built-in rules. Source-language and numeric filters still apply.
+
+With `--follow-xrefs`, extract, translate and apply follow relative or sibling drawings once. Use `--output-dir` for multiple outputs. Files are translated separately and XREF links retain their original paths. Check `xref_warnings` and `proxy_warnings` in JSON. Proxy graphics are inspected on a best-effort basis and remain read-only.
+
+Translate and apply accept `--font auto` or an explicit font filename. Automatic SHX replacement uses bundled Noto Sans SC for CJK and an installed Unicode sans-serif for other scripts. Plotting checks installed font coverage for engineering symbols.
 Offline mode also accepts intranet Ollama and OpenAI-compatible URLs.
 
 ## Use
@@ -55,7 +69,7 @@ tuyi translate --help
 | `translate --mode` | `zh_to_en` (default), `en_to_zh`, `zh_to_fr`, or `source_to_target` such as `zh-Hans_to_ja` |
 | `-o` / `--output` | with one drawing, write to this file |
 | `--output-dir` | write into this folder; works for many drawings |
-| `translate --glossary` | `all` (default), `switch`, `transformer`, `off`, or your own glossary JSON |
+| `translate --glossary` | `all` (default), `off`, or a comma-separated stack of `switch`, `transformer`, `electrical`, `mechanical`, `architecture` and JSON/YAML paths |
 | `translate --provider` | `off` / `deepl` / `azure` / `ollama` / `openai`. Environment variables override `tuyi config set` values |
 | `translate --style` | `纯译文` (translation only) / `原译对照` / `译原对照` (both) |
 | `pdf --appearance` | `Chrome` (default, dark), `彩色` (white paper), `黑白` (black and white) |

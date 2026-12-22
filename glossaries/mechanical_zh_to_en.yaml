@@ -1,0 +1,233 @@
+context_zh_to_en:
+  图号: drawing number
+  图名: drawing title
+  名称: name
+  代号: designation
+  零件号: part number
+  序号: item number
+  明细表: parts list
+  材料明细表: bill of materials
+  物料清单: bill of materials
+  材料: material
+  材质: material
+  规格: specification
+  型号: model
+  数量: quantity
+  单位: unit
+  单重: unit weight
+  总重: total weight
+  重量: weight
+  质量: mass
+  备注: remarks
+  比例: scale
+  设计: designed by
+  制图: drawn by
+  校对: checked by
+  审核: reviewed by
+  批准: approved by
+  工艺: process engineering
+  标准化: standardization
+  日期: date
+  签字: signature
+  版本: revision
+  更改标记: revision mark
+  更改通知单号: change notice number
+  图幅: sheet size
+  共张: total sheets
+  装配图: assembly drawing
+  零件图: detail drawing
+  主视图: front view
+  俯视图: top view
+  左视图: left side view
+  右视图: right side view
+  后视图: rear view
+  仰视图: bottom view
+  剖视图: sectional view
+  断面图: section
+  局部放大图: enlarged detail
+  向视图: view in direction of arrow
+  局部视图: partial view
+  轴测图: axonometric view
+  展开图: flat pattern
+  剖面图: section view
+  全剖视图: full section
+  半剖视图: half section
+  技术要求: technical requirements
+  技术条件: technical specifications
+  未注公差: unspecified tolerances
+  未注倒角: unspecified chamfers
+  锐边倒钝: break sharp edges
+  去毛刺: deburr
+  去除毛刺: remove burrs
+  倒角: chamfer
+  圆角: fillet
+  公差: tolerance
+  尺寸公差: dimensional tolerance
+  形位公差: geometrical tolerance
+  上偏差: upper deviation
+  下偏差: lower deviation
+  基本尺寸: basic dimension
+  极限尺寸: limit dimension
+  基准: datum
+  垂直度: perpendicularity
+  平行度: parallelism
+  直线度: straightness
+  平面度: flatness
+  圆度: roundness
+  圆柱度: cylindricity
+  同轴度: coaxiality
+  对称度: symmetry
+  位置度: position tolerance
+  圆跳动: circular runout
+  全跳动: total runout
+  表面粗糙度: surface roughness
+  配合: fit
+  间隙配合: clearance fit
+  过盈配合: interference fit
+  过渡配合: transition fit
+  直径: diameter
+  半径: radius
+  内径: inside diameter
+  外径: outside diameter
+  长度: length
+  宽度: width
+  高度: height
+  厚度: thickness
+  深度: depth
+  孔距: hole spacing
+  中心线: centreline
+  中心距: centre distance
+  节距: pitch
+  车削: turning
+  铣削: milling
+  刨削: planing
+  磨削: grinding
+  钻孔: drilling
+  攻丝: tapping
+  铰孔: reaming
+  镗孔: boring
+  冲孔: punching
+  折弯: bending
+  下料: blank cutting
+  机加工: machining
+  加工余量: machining allowance
+  热处理: heat treatment
+  退火: annealing
+  淬火: quenching
+  回火: tempering
+  调质: quenching and tempering
+  正火: normalizing
+  硬度: hardness
+  通孔: through hole
+  盲孔: blind hole
+  螺纹孔: tapped hole
+  沉孔: counterbore
+  锪平: spotface
+  螺纹: thread
+  螺距: thread pitch
+  内螺纹: internal thread
+  外螺纹: external thread
+  焊接: welding
+  焊缝: weld
+  满焊: continuous welding
+  间断焊: intermittent welding
+  密封焊: seal welding
+  点焊: spot welding
+  角焊缝: fillet weld
+  对接焊缝: butt weld
+  连续焊: continuous welding
+  双面焊: double-sided welding
+  单面焊: single-sided welding
+  焊脚尺寸: fillet weld leg length
+  焊条: welding electrode
+  焊丝: welding wire
+  坡口: weld groove
+  焊渣: slag
+  焊后消除应力: stress relieve after welding
+  焊缝磨平: grind weld flush
+  无损检测: non-destructive testing
+  探伤: flaw detection
+  超声波探伤: ultrasonic testing
+  磁粉探伤: magnetic particle testing
+  射线探伤: radiographic testing
+  渗透检测: penetrant testing
+  气孔: porosity
+  裂纹: crack
+  夹渣: slag inclusion
+  咬边: undercut
+  未焊透: incomplete penetration
+  表面处理: surface treatment
+  热镀锌: hot-dip galvanizing
+  电镀锌: zinc electroplating
+  镀镍: nickel plating
+  镀铬: chromium plating
+  镀锡: tin plating
+  发黑: blackening
+  磷化: phosphating
+  钝化: passivation
+  阳极氧化: anodizing
+  喷砂: sandblasting
+  抛丸: shot blasting
+  除锈: rust removal
+  脱脂: degreasing
+  底漆: primer
+  中间漆: intermediate coat
+  面漆: topcoat
+  干膜厚度: dry film thickness
+  颜色: colour
+  色号: colour code
+  漆膜: paint film
+  漆膜厚度: paint film thickness
+  喷漆: spray painting
+  喷塑: powder coating
+  防腐处理: corrosion protection
+  紧固件: fasteners
+  螺栓: bolt
+  螺母: nut
+  螺钉: screw
+  螺柱: stud
+  双头螺柱: double-ended stud
+  六角头螺栓: hexagon head bolt
+  六角螺母: hexagon nut
+  锁紧螺母: locknut
+  内六角圆柱头螺钉: hexagon socket head cap screw
+  沉头螺钉: countersunk screw
+  紧定螺钉: set screw
+  平垫圈: flat washer
+  弹簧垫圈: spring washer
+  垫圈: washer
+  开口销: split pin
+  圆柱销: dowel pin
+  圆锥销: taper pin
+  铆钉: rivet
+  挡圈: retaining ring
+  键: key
+  键槽: keyway
+  密封件: seal
+  垫片: shim
+  密封垫: gasket
+  密封圈: sealing ring
+  O形圈: O-ring
+  橡胶垫: rubber pad
+  密封槽: seal groove
+  密封面: sealing face
+  密封胶: sealant
+  法兰: flange
+  支架: bracket
+  加强筋: stiffener
+  钢板: steel plate
+  不锈钢: stainless steel
+  碳钢: carbon steel
+  槽钢: channel section
+  角钢: angle section
+  扁钢: flat bar
+  圆钢: round bar
+  无缝钢管: seamless steel pipe
+  轴: shaft
+  轴承: bearing
+  轴套: sleeve
+  弹簧: spring
+  齿轮: gear
+  装配: assembly
+  拧紧力矩: tightening torque
+  润滑脂: grease

@@ -1,0 +1,228 @@
+context_zh_to_en:
+  电气原理图: electrical schematic
+  原理图: schematic diagram
+  接线图: wiring diagram
+  端子排图: terminal block diagram
+  二次接线图: secondary wiring diagram
+  二次回路: secondary circuit
+  控制回路: control circuit
+  主回路: main circuit
+  控制柜: control cabinet
+  二次控制柜: secondary control cabinet
+  端子箱: terminal box
+  接线盒: junction box
+  端子排: terminal block
+  接线端子: terminal
+  端子号: terminal number
+  线号: wire number
+  电缆编号: cable number
+  电缆清册: cable schedule
+  短接片: shorting link
+  试验端子: test terminal
+  接地端子: earth terminal
+  熔断端子: fused terminal
+  备用端子: spare terminal
+  电缆: cable
+  控制电缆: control cable
+  动力电缆: power cable
+  屏蔽电缆: shielded cable
+  双绞线: twisted pair
+  屏蔽层: shield
+  电缆接头: cable gland
+  线槽: wiring duct
+  导轨: mounting rail
+  导线: wire
+  线径: wire diameter
+  芯数: number of cores
+  截面积: cross-sectional area
+  保护接地: protective earth
+  零线: neutral conductor
+  相线: phase conductor
+  母线: busbar
+  铜排: copper busbar
+  断路器: circuit breaker
+  微型断路器: miniature circuit breaker
+  小型断路器: miniature circuit breaker
+  塑壳断路器: moulded-case circuit breaker
+  隔离开关: disconnector
+  接地开关: earthing switch
+  真空断路器: vacuum circuit breaker
+  负荷开关: load-break switch
+  开关柜: switchgear cabinet
+  母联: bus coupler
+  出线柜: outgoing panel
+  进线柜: incoming panel
+  手车: withdrawable truck
+  工作位置: service position
+  试验位置: test position
+  隔离位置: disconnected position
+  熔断器: fuse
+  接触器: contactor
+  交流接触器: AC contactor
+  继电器: relay
+  中间继电器: auxiliary relay
+  时间继电器: time relay
+  热继电器: thermal overload relay
+  欠压继电器: undervoltage relay
+  相序继电器: phase sequence relay
+  锁定继电器: lockout relay
+  辅助触点: auxiliary contact
+  常开触点: normally open contact
+  常闭触点: normally closed contact
+  常开: normally open
+  常闭: normally closed
+  干接点: dry contact
+  无源接点: potential-free contact
+  转换触点: changeover contact
+  线圈: coil
+  联锁: interlock
+  连锁: interlock
+  机械联锁: mechanical interlock
+  电气联锁: electrical interlock
+  闭锁: blocking
+  自保持: self-holding
+  互锁: interlocking
+  合闸: closing
+  分闸: opening
+  跳闸: trip
+  合闸线圈: closing coil
+  分闸线圈: opening coil
+  跳闸线圈: trip coil
+  储能: stored energy
+  储能电机: spring charging motor
+  防跳: anti-pumping
+  紧急停止: emergency stop
+  急停按钮: emergency stop pushbutton
+  按钮: pushbutton
+  启动按钮: start pushbutton
+  停止按钮: stop pushbutton
+  复位按钮: reset pushbutton
+  试灯按钮: lamp test pushbutton
+  选择开关: selector switch
+  转换开关: changeover switch
+  行程开关: travel switch
+  限位开关: limit switch
+  门开关: door switch
+  指示灯: indicator lamp
+  信号灯: signal lamp
+  照明灯: lighting lamp
+  蜂鸣器: buzzer
+  报警器: alarm device
+  声光报警: audible and visual alarm
+  报警: alarm
+  告警: alarm
+  故障: fault
+  信号: signal
+  复归: reset
+  消音: silence
+  确认: acknowledge
+  远方: remote
+  就地: local
+  本地: local
+  自动: automatic
+  手动: manual
+  远方控制: remote control
+  就地控制: local control
+  远程控制: remote control
+  运行: running
+  停止: stop
+  启动: start
+  备用: standby
+  投入: enable
+  退出: disable
+  正转: forward rotation
+  反转: reverse rotation
+  升压: raise voltage
+  降压: lower voltage
+  急停: emergency stop
+  加热器: heater
+  防凝露加热器: anti-condensation heater
+  除湿器: dehumidifier
+  温控器: thermostat
+  湿度控制器: humidistat
+  温湿度控制器: temperature and humidity controller
+  风机: fan
+  冷却风扇: cooling fan
+  电动机: motor
+  电机: motor
+  电动机保护器: motor protection device
+  过载保护: overload protection
+  短路保护: short-circuit protection
+  缺相保护: phase failure protection
+  差动保护: differential protection
+  过流保护: overcurrent protection
+  接地保护: earth fault protection
+  温度报警: temperature alarm
+  超温跳闸: overtemperature trip
+  电流互感器: current transformer
+  电压互感器: voltage transformer
+  电流表: ammeter
+  电压表: voltmeter
+  电能表: energy meter
+  电源: power supply
+  交流电源: AC supply
+  直流电源: DC supply
+  控制电源: control power supply
+  备用电源: standby supply
+  不间断电源: uninterruptible power supply
+  电源故障: power supply failure
+  电源指示灯: power indicator lamp
+  插座: socket outlet
+  可编程逻辑控制器: PLC
+  可编程控制器: PLC
+  监控与数据采集系统: SCADA
+  监控系统: monitoring system
+  遥测: remote measurement
+  遥信: remote indication
+  遥控: remote control
+  遥调: remote adjustment
+  开关量输入: digital input
+  开关量输出: digital output
+  数字量输入: digital input
+  数字量输出: digital output
+  模拟量输入: analogue input
+  模拟量输出: analogue output
+  通信接口: communication interface
+  通讯故障: communication failure
+  通信故障: communication failure
+  以太网: Ethernet
+  光纤: optical fibre
+  人机界面: HMI
+  地址: address
+  波特率: baud rate
+  反馈信号: feedback signal
+  状态信号: status signal
+  报警信号: alarm signal
+  跳闸信号: trip signal
+  故障信号: fault signal
+  远程终端单元: RTU
+  风机电源: fan supply
+  风机故障: fan fault
+  风机运行: fan running
+  风机控制回路: fan control circuit
+  风机运行指示灯: fan running indicator lamp
+  风机故障报警: fan fault alarm
+  油泵电源: oil pump supply
+  油泵故障: oil pump fault
+  油泵运行: oil pump running
+  油泵控制回路: oil pump control circuit
+  油泵运行指示灯: oil pump running indicator lamp
+  油泵故障报警: oil pump fault alarm
+  电机电源: motor supply
+  电机故障: motor fault
+  电机运行: motor running
+  电机控制回路: motor control circuit
+  电机运行指示灯: motor running indicator lamp
+  电机故障报警: motor fault alarm
+  加热器电源: heater supply
+  加热器故障: heater fault
+  加热器运行: heater running
+  加热器控制回路: heater control circuit
+  加热器运行指示灯: heater running indicator lamp
+  加热器故障报警: heater fault alarm
+  除湿器电源: dehumidifier supply
+  除湿器故障: dehumidifier fault
+  除湿器运行: dehumidifier running
+  除湿器控制回路: dehumidifier control circuit
+  除湿器运行指示灯: dehumidifier running indicator lamp
+  除湿器故障报警: dehumidifier fault alarm

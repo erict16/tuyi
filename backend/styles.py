@@ -119,17 +119,30 @@ def unicode_font_filename() -> str:
     return "NotoSansSC-Regular.otf"
 
 
-def rewrite_shx_styles(doc, log=None) -> int:
+def target_font(target_lang, font_override=""):
+    if font_override and font_override.casefold() != "auto":
+        return font_override
+    if target_lang.lower().split("-")[0] in {"zh", "ja", "ko"}:
+        return unicode_font_filename()
+    from ezdxf.fonts import fonts
+    for name in ("arial.ttf", "LiberationSans-Regular.ttf", "DejaVuSans.ttf"):
+        if fonts.font_manager.has_font(name):
+            return name
+    return unicode_font_filename()
+
+
+def rewrite_shx_styles(doc, log=None, *, target_lang="en", font_override="") -> int:
     """Point SHX / Big Font styles at a Unicode font. Returns how many styles changed."""
     register_cjk_font()
-    font = unicode_font_filename()
+    font = target_font(target_lang, font_override)
+    force = font_override and font_override.casefold() != "auto"
     changed = 0
     for style in doc.styles:
         current = getattr(style.dxf, "font", "") or ""
         big = getattr(style.dxf, "bigfont", "") or ""
-        if looks_like_unicode_font(current) and not looks_like_shx(big):
+        if not force and looks_like_unicode_font(current) and not looks_like_shx(big):
             continue
-        if not (looks_like_shx(current) or looks_like_shx(big) or not current.strip()):
+        if not force and not (looks_like_shx(current) or looks_like_shx(big) or not current.strip()):
             continue
         style.dxf.font = font
         if hasattr(style.dxf, "bigfont"):

@@ -62,6 +62,8 @@ def _glossary_args(glossary: str, saved_project: str) -> tuple[str, str]:
     text = str(glossary or "").strip()
     if not text:
         return "all", saved_project or ""
+    if "," not in text and text.endswith(".hcterms.json") and Path(text).is_file():
+        return "all", text
     try:
         return normalize_builtin_glossary(text), ""
     except ValueError:
@@ -161,7 +163,7 @@ def build_parser() -> argparse.ArgumentParser:
     translate.add_argument(
         "--glossary",
         default="",
-        help="词库：switch（开关）、transformer（变压器）、all（全部内置，默认）、off（不用内置），或一个术语 JSON 路径",
+        help="Comma-separated switch, transformer, electrical, mechanical, architecture, all, off or YAML/JSON paths",
     )
     translate.add_argument("--style", default="纯译文", help="纯译文 / 原译对照 / 译原对照")
     pdf = sub.add_parser("pdf", help="export a PDF; default look is Chrome")
@@ -190,9 +192,16 @@ def build_parser() -> argparse.ArgumentParser:
     apply.add_argument("--style", default="纯译文")
     translate.add_argument("--offline", action="store_true")
     for cmd in (translate, apply):
+        cmd.add_argument("--font", default="auto")
         cmd.add_argument("--preserve-tree", action="store_true")
     for cmd in (extract, apply, verify):
         cmd.add_argument("inputs", nargs="+")
+    for cmd in (extract, translate, apply):
+        cmd.add_argument("--follow-xrefs", action="store_true")
+    for cmd in (extract, translate, apply, verify):
+        cmd.add_argument("--protect-regex", action="append", default=[])
+        cmd.add_argument("--protect-file", action="append", default=[])
+        cmd.add_argument("--no-protect-codes", action="store_true")
     for cmd in (extract, translate):
         for flag in ("blocks", "attribs", "tables", "dims"):
             cmd.add_argument("--no-" + flag, dest="include_" + flag, action="store_false")
@@ -276,7 +285,7 @@ def extract_command(args):
     from backend.drawings import extract_bundle, export_table_csv, export_table_xlsx
     from backend.storage import atomic_write_bytes, atomic_write_json
     pack, project = _glossary_args(args.glossary, "")
-    bundle = extract_bundle(args.inputs, mode=args.mode, glossary=pack, project_package_path=project,
+    bundle = extract_bundle(args.inputs, protection=args.protection, follow_xrefs=args.follow_xrefs, mode=args.mode, glossary=pack, project_package_path=project,
                             **filters(args))
     fmt = args.format or Path(args.output).suffix.lower().lstrip(".") or "json"
     if args.output or fmt != "json":
@@ -298,7 +307,7 @@ def one(args, path, relative):
     from backend.drawings import apply_translation_map
     from backend.verify import verify_drawing
     if args.command == "verify":
-        return verify_drawing(path, source_lang=args.source_lang)
+        return verify_drawing(path, source_lang=args.source_lang, protection=args.protection)
     directory = resolve_output_dir(args.output_dir or settings.load_config()["output_dir"])
     if getattr(args, "preserve_tree", False):
         directory = str(Path(directory) / relative)
@@ -308,7 +317,7 @@ def one(args, path, relative):
         return export_one(path, output_dir=directory, output_name=args.output,
                           appearance=args.appearance, style=args.style, paper=args.paper,
                           png_dpi=args.dpi if args.png else 0)
-    options = dict(mode=args.mode, style=args.style, translate_filename=args.translate_filename)
+    options = dict(protection=args.protection, font_override=args.font, mode=args.mode, style=args.style, translate_filename=args.translate_filename)
     if args.command == "apply":
         name = ""
         if args.output:
@@ -337,9 +346,15 @@ def main(argv=None):
         from backend.cad import configure_odafc
         from backend.drawings import drawing_inputs
         configure_odafc()
+        if hasattr(args, "protect_regex"):
+            from backend.protection import Protection
+            args.protection = Protection(not args.no_protect_codes, args.protect_regex, args.protect_file)
         if args.command == "extract" or not hasattr(args, "inputs"):
             with contextlib.redirect_stdout(io.StringIO()):
                 result = extract_command(args) if args.command == "extract" else auxiliary(args)
+            if not args.json:
+                for warning in result.get("xref_warnings", []):
+                    print(f"XREF: {warning}", file=sys.stderr)
             if not args.json and "content" in result:
                 print(result["content"])
             elif not args.json and "path" in result:
@@ -347,7 +362,13 @@ def main(argv=None):
             else:
                 dump(result)
             return int(result.get("ok") is False)
-        files = list(drawing_inputs(args.inputs))
+        warnings = {}
+        if getattr(args, "follow_xrefs", False):
+            from backend.drawings import follow_references
+            with contextlib.redirect_stdout(io.StringIO()):
+                files = list(follow_references(args.inputs, warnings))
+        else:
+            files = list(drawing_inputs(args.inputs))
         if getattr(args, "output", "") and max(len(files), len(args.inputs)) > 1:
             message = "多个输入时请用 --output-dir，不要用 -o"
             if args.json:
@@ -363,8 +384,12 @@ def main(argv=None):
             except Exception as exc:
                 message = _chinese_error(exc, "图纸不存在" if isinstance(exc, FileNotFoundError) else str(exc))
                 result = dict(ok=False, path=path, error=message)
+            if path in warnings:
+                result["xref_warnings"] = warnings[path]
             results.append(result)
             if not args.json:
+                for warning in warnings.get(path, []):
+                    print(f"XREF: {warning}", file=sys.stderr)
                 if "error" in result:
                     print(f"{result['error']} ({Path(path).name})", file=sys.stderr)
                 elif args.command == "translate":

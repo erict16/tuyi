@@ -1,4 +1,3 @@
-# Transformer-user drawing terms. Well-known abbreviations win.
 context_zh_to_en:
   变压器: transformer
   电力变压器: power transformer
@@ -101,3 +100,398 @@ context_zh_to_en:
   技术要求: technical requirements
   未注公差: unspecified tolerance
   其余: remainder
+  雷电冲击耐受电压: lightning impulse withstand voltage
+  工频耐受电压: power-frequency withstand voltage
+  操作冲击耐受电压: switching impulse withstand voltage
+  温升限值: temperature rise limit
+  顶层油温升: top-oil temperature rise
+  绕组平均温升: average winding temperature rise
+  热点温升: hot-spot temperature rise
+  声功率级: sound power level
+  声压级: sound pressure level
+  海拔高度: altitude
+  环境温度: ambient temperature
+  污秽等级: pollution severity
+  爬电比距: specific creepage distance
+  爬电距离: creepage distance
+  防护等级: degree of protection
+  分接范围: tapping range
+  分接电压表: tapping voltage table
+  额定分接: rated tapping
+  主分接: principal tapping
+  最高分接: maximum tapping
+  最低分接: minimum tapping
+  分接级数: number of tapping steps
+  级电压: step voltage
+  分接位置: tap position
+  分接系数: tapping factor
+  分接容量: tapping power
+  分接电流: tapping current
+  分接电压: tapping voltage
+  硅钢片: electrical steel sheet
+  铁心柱: core limb
+  铁心接地: core earthing
+  拉板: tie plate
+  垫块: spacer
+  撑条: axial strip
+  绝缘筒: insulating cylinder
+  稳压绕组: voltage stabilizing winding
+  平衡绕组: balancing winding
+  纠结式: interleaved disc
+  连续式: continuous disc
+  螺旋式: helical
+  层式: layer type
+  箔式: foil type
+  换位导线: transposed conductor
+  纸包扁铜线: paper-covered rectangular copper wire
+  静电环: static ring
+  静电屏: electrostatic shield
+  角环: angle ring
+  端圈: end ring
+  引线: lead
+  均压球: grading sphere
+  均压环: grading ring
+  中性点引出线: neutral lead
+  器身: active part
+  铁芯: core
+  上铁轭: upper yoke
+  下铁轭: lower yoke
+  旁轭: side limb
+  心式: core type
+  壳式: shell type
+  铁心直径: core diameter
+  窗高: window height
+  窗宽: window width
+  叠片系数: stacking factor
+  磁通密度: flux density
+  磁密: flux density
+  励磁电流: exciting current
+  漏磁通: leakage flux
+  匝数: number of turns
+  匝间绝缘: turn insulation
+  层间绝缘: layer insulation
+  段间绝缘: interdisc insulation
+  主绝缘: main insulation
+  纵绝缘: longitudinal insulation
+  绝缘纸: insulating paper
+  绝缘纸板: pressboard
+  皱纹纸: crepe paper
+  油道: oil duct
+  导油环: oil guide ring
+  压板: pressure plate
+  压钉: clamping screw
+  压圈: clamping ring
+  线饼: winding disc
+  线圈: coil
+  铜箔: copper foil
+  铝箔: aluminium foil
+  电流密度: current density
+  导线截面积: conductor cross-section
+  轴向力: axial force
+  辐向力: radial force
+  轴向尺寸: axial dimension
+  幅向尺寸: radial dimension
+  钟罩式油箱: bell-type tank
+  桶式油箱: conventional tank
+  吊心式: lift-out active part design
+  箱底: tank bottom
+  箱壁: tank wall
+  加强筋: stiffener
+  磁屏蔽: magnetic shield
+  电屏蔽: electric shield
+  胶囊式储油柜: bladder-type conservator
+  波纹式储油柜: corrugated conservator
+  隔膜式储油柜: diaphragm-type conservator
+  散热器: radiator
+  冷却器: cooler
+  强油风冷冷却器: forced-oil air cooler
+  潜油泵: submersible oil pump
+  风扇: fan
+  蝶阀: butterfly valve
+  取油样阀: oil sampling valve
+  真空阀: vacuum valve
+  排气阀: air vent valve
+  集气盒: gas collection box
+  残油孔: residual oil drain
+  滤油机接口: oil filter connection
+  吊耳: lifting lug
+  吊轴: lifting trunnion
+  起吊孔: lifting hole
+  拖曳孔: hauling hole
+  滚轮: roller
+  底座: base
+  轨距: track gauge
+  接地铜排: copper earthing bar
+  人孔: manhole
+  手孔: handhole
+  检修孔: access opening
+  爬梯: ladder
+  铭牌支架: nameplate bracket
+  防雨罩: rain cover
+  波纹油箱: corrugated tank
+  油枕: conservator
+  胶囊: bladder
+  隔膜: diaphragm
+  联管: connecting pipe
+  储油柜隔离: conservator isolation
+  注油口: oil filling port
+  放油塞: drain plug
+  取样阀: sampling valve
+  截止阀: stop valve
+  逆止阀: check valve
+  球阀: ball valve
+  油流指示器: oil flow indicator
+  油水冷却器: oil-to-water cooler
+  进油管: oil inlet pipe
+  回油管: oil return pipe
+  排气管: vent pipe
+  集气管: gas collecting pipe
+  进水口: water inlet
+  出水口: water outlet
+  流量: flow rate
+  冷却容量: cooling capacity
+  备用冷却器: standby cooler
+  中压套管: MV bushing
+  电容式套管: condenser bushing
+  油纸电容套管: oil-impregnated paper condenser bushing
+  胶浸纸套管: resin-impregnated paper bushing
+  瓷套管: porcelain bushing
+  复合套管: composite bushing
+  套管电流互感器: bushing current transformer
+  瓦斯继电器: Buchholz relay
+  突发压力继电器: sudden pressure relay
+  呼吸器: breather
+  免维护吸湿器: maintenance-free dehydrating breather
+  硅胶: silica gel
+  磁力油位计: magnetic oil level gauge
+  油面温度计: oil temperature indicator
+  测温铂电阻: platinum resistance thermometer
+  温度变送器: temperature transmitter
+  油流继电器: oil flow relay
+  油色谱在线监测: online dissolved gas analysis
+  在线监测接口: online monitoring interface
+  避雷器支架: surge arrester bracket
+  电缆箱: cable box
+  端子箱: terminal box
+  控制柜: control cabinet
+  机构箱: drive housing
+  汇控柜: marshalling kiosk
+  压力表: pressure gauge
+  真空压力表: compound pressure gauge
+  电流互感器: current transformer
+  电压互感器: voltage transformer
+  变比: transformation ratio
+  准确级: accuracy class
+  额定负荷: rated burden
+  保护级: protection class
+  计量级: metering class
+  极性: polarity
+  末屏: test tap
+  接线板: terminal plate
+  导电杆: conductor rod
+  接线端子: terminal
+  接地套管: earthing bushing
+  避雷器: surge arrester
+  油位指示器: oil level indicator
+  最低油位: minimum oil level
+  最高油位: maximum oil level
+  轻瓦斯: gas accumulation alarm
+  重瓦斯: oil surge trip
+  电动机构: motor-drive unit
+  手动机构: manual drive
+  例行试验: routine test
+  型式试验: type test
+  特殊试验: special test
+  局部放电试验: partial discharge test
+  感应耐压试验: induced voltage withstand test
+  外施耐压试验: applied voltage test
+  雷电冲击试验: lightning impulse test
+  短路承受能力试验: short-circuit withstand test
+  密封试验: leak test
+  真空注油: vacuum oil filling
+  充氮运输: transport under nitrogen
+  冲撞记录仪: impact recorder
+  运输外形尺寸: transport dimensions
+  重心位置: centre of gravity
+  起吊重量: lifting weight
+  安装基础: foundation
+  预埋件: embedded parts
+  地脚螺栓: anchor bolt
+  温升试验: temperature rise test
+  绝缘电阻: insulation resistance
+  吸收比: dielectric absorption ratio
+  极化指数: polarization index
+  介质损耗因数: dielectric dissipation factor
+  局部放电量: partial discharge magnitude
+  击穿电压: breakdown voltage
+  含水量: water content
+  露点: dew point
+  真空度: vacuum level
+  保压时间: pressure holding time
+  残压: residual pressure
+  绝缘油: insulating liquid
+  矿物油: mineral oil
+  天然酯: natural ester
+  合成酯: synthetic ester
+  操作冲击试验: switching impulse test
+  截波试验: chopped-wave test
+  空载试验: no-load test
+  短路试验: short-circuit test
+  零序阻抗: zero-sequence impedance
+  绕组电阻测量: measurement of winding resistance
+  电压比测量: voltage ratio measurement
+  声级测定: determination of sound levels
+  频率响应分析: frequency response analysis
+  油中溶解气体分析: dissolved gas analysis
+  出厂试验: factory test
+  交接试验: acceptance test
+  安装图: installation drawing
+  总装图: general assembly drawing
+  外形图: outline drawing
+  运输图: transport drawing
+  运输高度: transport height
+  运输宽度: transport width
+  运输长度: transport length
+  充气压力: gas filling pressure
+  油量: oil volume
+  紧固力矩: tightening torque
+  起吊角度: lifting angle
+  吊索: sling
+  中心距: centre distance
+  单相变压器: single-phase transformer
+  三相变压器: three-phase transformer
+  油浸式变压器: oil-immersed transformer
+  干式变压器: dry-type transformer
+  双绕组变压器: two-winding transformer
+  三绕组变压器: three-winding transformer
+  接地变压器: earthing transformer
+  厂用变压器: station service transformer
+  升压变压器: step-up transformer
+  降压变压器: step-down transformer
+  移相变压器: phase-shifting transformer
+  牵引变压器: traction transformer
+  分裂绕组: split winding
+  公共绕组: common winding
+  串联绕组: series winding
+  第三绕组: tertiary winding
+  稳定绕组: stabilizing winding
+  正负调压: reversing regulation
+  粗细调压: coarse-fine regulation
+  分接选择器: tap selector
+  切换开关: diverter switch
+  过渡电阻: transition resistor
+  位置指示器: position indicator
+  操作次数计数器: operation counter
+  传动轴: drive shaft
+  伞齿轮盒: bevel gear box
+  额定通过电流: rated through-current
+  最大额定级电压: maximum rated step voltage
+  连接组标号: vector group
+  联结图: connection diagram
+  相序: phase sequence
+  相位移: phase displacement
+  系统最高电压: highest system voltage
+  设备最高电压: highest voltage for equipment
+  额定电压比: rated voltage ratio
+  参考温度: reference temperature
+  总损耗: total losses
+  附加损耗: additional losses
+  杂散损耗: stray losses
+  效率: efficiency
+  阻抗电压: impedance voltage
+  短路电流: short-circuit current
+  热稳定电流: thermal withstand current
+  绝缘等级: insulation class
+  耐热等级: thermal class
+  使用条件: service conditions
+  安装地点: installation site
+  出厂编号: serial number
+  制造年月: date of manufacture
+  制造厂: manufacturer
+  产品型号: model designation
+  执行标准: applicable standard
+  高压引线: HV lead
+  高压端子: HV terminal
+  高压出线: HV outgoing lead
+  高压中性点: HV neutral
+  高压绕组电阻: HV winding resistance
+  高压绕组温升: HV winding temperature rise
+  高压套管升高座: HV bushing turret
+  高压套管电流互感器: HV bushing CT
+  高压额定电流: HV rated current
+  高压额定电压: HV rated voltage
+  高压侧电流互感器: HV side current transformer
+  高压侧套管: HV side bushing
+  中压引线: MV lead
+  中压端子: MV terminal
+  中压出线: MV outgoing lead
+  中压中性点: MV neutral
+  中压绕组电阻: MV winding resistance
+  中压绕组温升: MV winding temperature rise
+  中压套管升高座: MV bushing turret
+  中压套管电流互感器: MV bushing CT
+  中压额定电流: MV rated current
+  中压额定电压: MV rated voltage
+  中压侧电流互感器: MV side current transformer
+  中压侧套管: MV side bushing
+  低压引线: LV lead
+  低压端子: LV terminal
+  低压出线: LV outgoing lead
+  低压中性点: LV neutral
+  低压绕组电阻: LV winding resistance
+  低压绕组温升: LV winding temperature rise
+  低压套管升高座: LV bushing turret
+  低压套管电流互感器: LV bushing CT
+  低压额定电流: LV rated current
+  低压额定电压: LV rated voltage
+  低压侧电流互感器: LV side current transformer
+  低压侧套管: LV side bushing
+  纠结式绕组: interleaved disc winding
+  纠结式线圈: interleaved disc coil
+  连续式绕组: continuous disc winding
+  连续式线圈: continuous disc coil
+  螺旋式绕组: helical winding
+  螺旋式线圈: helical coil
+  层式绕组: layer winding
+  层式线圈: layer coil
+  箔式绕组: foil winding
+  箔式线圈: foil coil
+  本体储油柜: main tank conservator
+  本体气体继电器: main tank Buchholz relay
+  本体油位计: main tank oil level gauge
+  本体吸湿器: main tank breather
+  本体放油阀: main tank drain valve
+  本体注油阀: main tank filling valve
+  本体压力释放阀: main tank pressure relief valve
+  本体油位低: main tank low oil level
+  本体油位高: main tank high oil level
+  本体油样: main tank oil sample
+  有载分接开关储油柜: OLTC conservator
+  有载分接开关气体继电器: OLTC Buchholz relay
+  有载分接开关油位计: OLTC oil level gauge
+  有载分接开关吸湿器: OLTC breather
+  有载分接开关放油阀: OLTC drain valve
+  有载分接开关注油阀: OLTC filling valve
+  有载分接开关压力释放阀: OLTC pressure relief valve
+  有载分接开关油位低: OLTC low oil level
+  有载分接开关油位高: OLTC high oil level
+  有载分接开关油样: OLTC oil sample
+nameplate_abbreviations:
+  绕组温度计: WTI
+  油面温度计: OTI
+  压力释放阀: PRV
+  高压: HV
+  低压: LV
+  中压: MV
+  有载分接开关: OLTC
+  无励磁分接开关: DETC
+  电流互感器: CT
+  电压互感器: PT
+  空载损耗: P0
+  负载损耗: Pk
+  空载电流: I0
+  短路阻抗: Uk
+  雷电冲击耐受电压: LI
+  工频耐受电压: AC
+  油浸自冷: ONAN
+  油浸风冷: ONAF
