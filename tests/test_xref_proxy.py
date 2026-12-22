@@ -16,7 +16,7 @@ from backend.verify import warnings_for
 class ReferenceTests(unittest.TestCase):
     def test_cycle_and_missing(self):
         with tempfile.TemporaryDirectory() as tmp:
-            a, b = [Path(tmp) / name for name in ("a.dxf", "b.dxf")]
+            a, b = [Path(tmp).resolve() / name for name in ("a.dxf", "b.dxf")]
             for path, ref, label in [(a, b, "铁心"), (b, a, "油箱")]:
                 doc = ezdxf.new()
                 doc.add_xref_def(filename="./" + ref.name, name="link")
