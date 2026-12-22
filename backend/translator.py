@@ -503,6 +503,9 @@ class CADChineseTranslator:
             except Exception:
                 self.safe_log(" DeepL 初始化失败")
     def safe_log(self, message, level="INFO"):
+        from backend.config import SERVER_REQUEST
+        if SERVER_REQUEST.get() and not self.log_callback:
+            return
         line = f"[{level}][无日志回调]: {message}"
         if not self.log_callback:
             _print_safe(line)

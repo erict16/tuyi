@@ -1,5 +1,7 @@
 # Test rules
 
+For v0.4.0 intranet changes, exercise the HTTP API on loopback with DXF, including auth, expansion limits, offline rejection and PDF output. Check the packaged skill and build a matching wheelhouse for offline install tests. See [INTRANET.md](INTRANET.md).
+
 For v0.4.0 run `python -m unittest discover -s tests`, build the wheel and check its CLI and bundled skill outside the checkout. Check DWG with an external ODA installation when available. The desktop checks below are historical.
 
 ## Desktop archive

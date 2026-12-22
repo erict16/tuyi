@@ -11,6 +11,8 @@ from urllib.parse import urlsplit
 from backend.app_meta import CONFIG_PATH, LEGACY_CONFIG_PATH, migrate_legacy_file, resource_base
 from backend.storage import atomic_write_json, quarantine_corrupt_file
 
+SERVER_REQUEST = ContextVar("server_request", default=False)
+SERVER_GLOSSARY = ContextVar("server_glossary", default="")
 CLI_OFFLINE = ContextVar("cli_offline", default=False)
 
 ENV = {
@@ -83,7 +85,7 @@ def masked_config(config=None):
 
 
 def resolve_glossary_dirs():
-    custom = load_config()["glossary_dir"]
+    custom = SERVER_GLOSSARY.get() or load_config()["glossary_dir"]
     return [Path(p).expanduser() for p in custom.split(os.pathsep) if p] + [resource_base() / "glossaries"]
 
 

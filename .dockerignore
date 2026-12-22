@@ -1,0 +1,10 @@
+*
+!pyproject.toml
+!LICENSE
+!docs/pypi.md
+!backend/**
+!tuyi/**
+!glossaries/*.yaml
+!fonts/**
+!skills/tuyi/SKILL.md
+**/__pycache__

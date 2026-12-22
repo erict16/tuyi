@@ -7,7 +7,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "tuyi"
 dynamic = ["version"]
-description = "Translate the text in DWG/DXF drawings (Chinese, English and more) from the terminal, for you and AI agents"
+description = "Translate the text in DWG/DXF drawings (Chinese, English and more) with a CLI, agent skill and intranet server"
 readme = "docs/pypi.md"
 requires-python = ">=3.10"
 authors = [{name = "Eric Tan"}]

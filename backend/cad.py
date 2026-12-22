@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from contextvars import ContextVar
 import hashlib
 import os
 import shutil
@@ -484,7 +485,16 @@ def _convert_with_linux_odafc(source: str, destination: str, *, version: str, au
     return True
 
 
-def convert_with_odafc(source: str, destination: str, *, version: str, audit: bool = True, replace: bool = False) -> None:
+ODA_CACHE = ContextVar("oda_cache", default=None)
+_oda_lock = threading.Lock()
+
+
+def convert_with_odafc(source, destination, *, version, audit=True, replace=False):
+    with _oda_lock:
+        _convert(source, destination, version=version, audit=audit, replace=replace)
+
+
+def _convert(source: str, destination: str, *, version: str, audit: bool = True, replace: bool = False) -> None:
     """Convert a CAD file through ODA, handling a macOS ODA Unicode bug.
 
     ODA File Converter 27.1 on macOS can display ``There is no matched files
@@ -521,7 +531,7 @@ def _work_dxf_cache_path(dwg_path: str) -> Path:
     with open(dwg_path, "rb") as handle:
         for chunk in iter(lambda: handle.read(1 << 20), b""):
             digest.update(chunk)
-    return app_meta.ODA_CACHE_DIR / f"{digest.hexdigest()}.dxf"
+    return (ODA_CACHE.get() or app_meta.ODA_CACHE_DIR) / f"{digest.hexdigest()}.dxf"
 
 
 def _store_work_dxf(work_dxf_path: str, cached: Path) -> None:

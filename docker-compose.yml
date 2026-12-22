@@ -1,0 +1,18 @@
+services:
+  tuyi:
+    build: .
+    image: tuyi:0.4.0
+    ports:
+      - "8765:8765"
+    environment:
+      - TUYI_OFFLINE=1
+      - TUYI_API_TOKEN=${TUYI_API_TOKEN:?Set TUYI_API_TOKEN in .env}
+      - TUYI_PROVIDER=${TUYI_PROVIDER:-off}
+      - TUYI_GLOSSARY_DIR=/data/glossaries
+      # Set TUYI_PROVIDER=openai for an internal vLLM or Ollama endpoint.
+      - TUYI_OPENAI_BASE=${TUYI_OPENAI_BASE:-http://10.0.0.8:8000/v1}
+      - TUYI_OPENAI_MODEL=${TUYI_OPENAI_MODEL:-qwen}
+      - TUYI_OLLAMA_HOST=${TUYI_OLLAMA_HOST:-http://10.0.0.8:11434}
+      - TUYI_OLLAMA_MODEL=${TUYI_OLLAMA_MODEL:-qwen2.5}
+    volumes:
+      - ./company-glossaries:/data/glossaries:ro

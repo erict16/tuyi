@@ -8,7 +8,7 @@ on:
     tags:
       - "v*"
   pull_request:
-    paths: ["pyproject.toml", "tuyi/**", "backend/**", "fonts/**", "glossaries/**", "requirements.txt", ".github/workflows/pypi.yml"]
+    paths: ["pyproject.toml", "skills/**", "docs/pypi.md", "scripts/pack_offline.py", "tests/**", "Dockerfile", "docker-compose.yml", "tuyi/**", "backend/**", "fonts/**", "glossaries/**", "requirements.txt", ".github/workflows/pypi.yml"]
   workflow_dispatch:
 
 permissions:
@@ -34,6 +34,12 @@ jobs:
           /tmp/try/bin/pip install dist/*.whl
           cd "$RUNNER_TEMP"
           /tmp/try/bin/tuyi --version
+          /tmp/try/bin/tuyi doctor --json > doctor.json
+          python -c "import json, pathlib; d=json.load(open('doctor.json')); assert pathlib.Path(d['skill']).is_file() and d['version']"
+          /tmp/try/bin/tuyi skill show > skill.md
+          cmp skill.md "$GITHUB_WORKSPACE/skills/tuyi/SKILL.md"
+          /tmp/try/bin/tuyi serve --help
+          /tmp/try/bin/python -c 'import tuyi; import backend.server'
           /tmp/try/bin/tuyi translate "$GITHUB_WORKSPACE/tests/fixtures/floor_plan.dxf" --output-dir out --mode zh_to_en | tee out.txt
           grep -q "^translated: [1-9]" out.txt
           /tmp/try/bin/tuyi pdf out/*.dxf --output-dir out

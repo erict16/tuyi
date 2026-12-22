@@ -1,6 +1,6 @@
 # 图译 / Tuyi plan
 
-The v0.4.0 product is the Python CLI and packaged agent skill. The desktop design below describes v0.2.0 and earlier.
+The v0.4.0 product includes the Python CLI, packaged agent skill and standard-library intranet server. See [deployment](INTRANET.md). The desktop design below describes v0.2.0 and earlier.
 
 ## Desktop archive
 

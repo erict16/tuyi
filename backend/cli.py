@@ -220,9 +220,17 @@ def build_parser() -> argparse.ArgumentParser:
     glossary.add_argument("--glossary", default="all")
     for cmd in (glossary, apply, extract):
         cmd.add_argument("--mode", default="zh_to_en")
+    serve = sub.add_parser("serve", help="intranet portal and REST API")
+    serve.add_argument("--host", default="127.0.0.1")
+    serve.add_argument("--port", type=int, default=8765)
+    serve.add_argument("--offline", action="store_true")
+    serve.add_argument("--api-token")
+    serve.add_argument("--glossary-dir")
+    serve.add_argument("--provider", choices=sorted(settings.PROVIDERS))
+    serve.add_argument("--max-upload-mb", type=int, default=100)
     skill = sub.add_parser("skill")
     skill.add_argument("action", choices=["show", "install"])
-    skill.add_argument("--dir", default="~/.agents/skills")
+    skill.add_argument("--dir", "--target", dest="dir", default="~/.agents/skills")
     for cmd in sub.choices.values():
         cmd.add_argument("--json", action="store_true")
     return parser
@@ -249,7 +257,9 @@ def auxiliary(args):
     if args.command == "skill":
         if args.action == "show":
             return dict(content=skill.read_text("utf8"))
-        dest = Path(args.dir).expanduser() / "tuyi/SKILL.md"
+        roots = {"claude": "~/.claude/skills", "codex": "~/.codex/skills",
+                 "cursor": "~/.cursor/skills", "antigravity": "~/.gemini/antigravity/skills"}
+        dest = Path(roots.get(args.dir, args.dir)).expanduser() / "tuyi/SKILL.md"
         atomic_write_bytes(dest, skill.read_bytes())
         return dict(path=str(dest))
     if args.command == "config":
@@ -346,6 +356,17 @@ def main(argv=None):
         from backend.cad import configure_odafc
         from backend.drawings import drawing_inputs
         configure_odafc()
+        if args.command == "serve":
+            from backend.server import TuyiHTTPServer
+            with TuyiHTTPServer((args.host, args.port), offline=args.offline, api_token=args.api_token,
+                                glossary_dir=args.glossary_dir, provider=args.provider,
+                                max_upload_mb=args.max_upload_mb) as server:
+                print(f"Tuyi listening on {args.host}:{server.server_port}", flush=True)
+                try:
+                    server.serve_forever()
+                except KeyboardInterrupt:
+                    pass
+            return 0
         if hasattr(args, "protect_regex"):
             from backend.protection import Protection
             args.protection = Protection(not args.no_protect_codes, args.protect_regex, args.protect_file)
@@ -356,7 +377,7 @@ def main(argv=None):
                 for warning in result.get("xref_warnings", []):
                     print(f"XREF: {warning}", file=sys.stderr)
             if not args.json and "content" in result:
-                print(result["content"])
+                print(result["content"], end="")
             elif not args.json and "path" in result:
                 print(result["path"])
             else:

@@ -6,6 +6,12 @@ Preferred CLI is `python -m tuyi` (installed command `tuyi`). User data lives un
 
 Before handing off every task, record its completed work, current state, and any changed decision in `docs/MEMORY.md`. Update the relevant document in `docs/` when the task changes a project decision, workflow, version, packaging rule, or acceptance criterion.
 
+## v0.4.0
+
+Keep the CLI, packaged `skills/tuyi/SKILL.md` and intranet API in sync. The portal must work without external assets. Use only the Python standard library for HTTP. Keep ODA conversions serialized and isolate request files. See [intranet deployment](docs/INTRANET.md).
+
+Test with `python -m unittest discover -s tests`. Build the wheel and check version, doctor and skill outside the checkout. Build separate offline kits for each target platform. Do not commit generated wheels, company glossaries or tokens.
+
 ## Cursor Cloud specific instructions
 
 - Environment install: `pip install -r requirements.txt` (see `.cursor/environment.json`).
