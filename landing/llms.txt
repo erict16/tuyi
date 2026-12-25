@@ -1,0 +1,37 @@
+# Tuyi (图译): DWG/DXF Localization Engine
+
+> Translate the text on DWG / DXF engineering drawings into any of 36 languages and save fresh copies without AutoCAD. Free and open source (MIT). Pure CLI, AI Agent Skill, zero-dependency MCP server, and intranet portal.
+
+## Install
+
+- `pipx install tuyi` (Python 3.10+, Windows / macOS / Linux)
+- `tuyi skill install --target claude` (also supports `codex`, `cursor`, `antigravity`)
+- `tuyi mcp --print-config` (stdio MCP server)
+- `tuyi serve --offline` (zero-dependency intranet web portal, REST API, and Streamable HTTP `/mcp`)
+
+## Workflow (zero API key with an AI agent)
+
+1. `tuyi doctor --json` — inspect environment, glossaries and ODA File Converter.
+2. `tuyi extract input --bundle -o terms.json --glossary all` — deduplicate labels across drawings, prefill 936+ industrial terms, measure cell budgets (`--fast` skips cell geometry on huge DXFs).
+3. Translate empty `items[].target` fields while preserving `protected_tokens`.
+4. `tuyi apply input --map terms.json --output-dir out --preserve-tree --keep-name` — write fresh copies without modifying originals.
+5. `tuyi verify out --json` and `tuyi pdf out --output-dir proofs --appearance 黑白 --png` — check residual source text, collisions, and visual proofs.
+
+## One-step CLI translation
+
+- `tuyi translate input --output-dir out --mode zh_to_en --glossary all --provider off|deepl|azure|ollama|openai`
+- `--follow-xrefs`, `--preserve-tree`, `--keep-name`, `--offline`, `--style 纯译文|原译对照|译原对照`
+
+## Links
+
+- Home (中文): https://erict16.github.io/tuyi/
+- Home (English): https://erict16.github.io/tuyi/en.html
+- PyPI: https://pypi.org/project/tuyi/
+- Source: https://github.com/erict16/tuyi
+- Releases: https://github.com/erict16/tuyi/releases/latest
+- License (MIT): https://github.com/erict16/tuyi/blob/main/LICENSE
+
+## Notes
+
+- DXF works directly. DWG requires a separate ODA File Converter installation on PATH or `CAD_ODA_EXEC`.
+- Historical desktop installers remain in v0.2.0.

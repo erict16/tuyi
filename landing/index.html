@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#060a13" />
+  <meta name="color-scheme" content="dark" />
+  <title>图译 Tuyi：DWG / DXF 图纸翻译引擎，免费开源，不用 AutoCAD</title>
+  <meta name="description" content="图译 Tuyi（DWG/DXF Localization Engine）把 CAD 图纸上的文字译成任何语言，写回图纸，另存新文件。原图不动，不用装 AutoCAD。纯命令行、AI Skill、零依赖 MCP 与内网服务，免费开源。" />
+  <meta name="keywords" content="DWG 翻译, DXF 翻译, CAD 图纸翻译, 图纸翻译引擎, AutoCAD 翻译, DWG 中译英, 图纸中文翻译成英文, DWG translator, MCP, AI Skill" />
+  <meta name="author" content="Eric Tan" />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="https://erict16.github.io/tuyi/" />
+  <link rel="alternate" hreflang="zh-Hans" href="https://erict16.github.io/tuyi/" />
+  <link rel="alternate" hreflang="en" href="https://erict16.github.io/tuyi/en.html" />
+  <link rel="alternate" hreflang="x-default" href="https://erict16.github.io/tuyi/en.html" />
+  <meta property="og:title" content="图译 Tuyi：DWG / DXF 图纸翻译引擎" />
+  <meta property="og:description" content="把图纸上的字译成任何语言，写回图纸，另存一份。原图不动，不用装 AutoCAD。一句 Prompt 交给 AI 助手安装并运行。" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://erict16.github.io/tuyi/" />
+  <meta property="og:site_name" content="图译 Tuyi" />
+  <meta property="og:locale" content="zh_CN" />
+  <meta property="og:locale:alternate" content="en_US" />
+  <meta property="og:image" content="https://erict16.github.io/tuyi/shots/og.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="图译 Tuyi：DWG / DXF 图纸翻译引擎" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="图译 Tuyi：DWG / DXF 图纸翻译引擎" />
+  <meta name="twitter:description" content="把图纸上的字译成任何语言，写回图纸，另存一份。原图不动，不用装 AutoCAD。" />
+  <meta name="twitter:image" content="https://erict16.github.io/tuyi/shots/og.png" />
+  <link rel="icon" href="shots/mark.png" type="image/png" />
+  <link rel="apple-touch-icon" href="shots/apple-touch-icon.png" />
+  <link rel="preconnect" href="https://api.github.com" />
+  <link rel="stylesheet" href="assets/site.css" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareApplication",
+        "name": "图译 Tuyi",
+        "alternateName": ["Tuyi", "图译", "Tuyi DWG/DXF File Translator"],
+        "url": "https://erict16.github.io/tuyi/",
+        "image": "https://erict16.github.io/tuyi/shots/og.png",
+        "description": "把 DWG / DXF 图纸上的文字译成任何语言，写回图纸并另存一份。原图不动，不用装 AutoCAD。支持 CLI、AI Skill、零依赖 MCP 与内网网页服务。",
+        "applicationCategory": "DesignApplication",
+        "operatingSystem": "Windows, macOS, Linux",
+        "license": "https://github.com/erict16/tuyi/blob/main/LICENSE",
+        "downloadUrl": "https://pypi.org/project/tuyi/",
+        "softwareVersion": "0.4.1",
+        "isAccessibleForFree": true,
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+        "author": { "@type": "Person", "name": "Eric Tan", "url": "https://github.com/erict16" }
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          { "@type": "Question", "name": "怎么安装图译并翻译 DWG 图纸？", "acceptedAnswer": { "@type": "Answer", "text": "把页面里的安装 Prompt 发给 Claude Code、Codex、Cursor 或 Antigravity，或直接运行 pipx install tuyi。译好后另存新文件，原图不动。译 DWG 需本机另装免费的 ODA File Converter。" } },
+          { "@type": "Question", "name": "要装 AutoCAD 吗？", "acceptedAnswer": { "@type": "Answer", "text": "不用。图译直接读写 DXF；DWG 用免费的 ODA File Converter 转换。" } },
+          { "@type": "Question", "name": "能译成哪些语言？", "acceptedAnswer": { "@type": "Answer", "text": "36 种语言互译，包括中文、英语、日语、韩语、德语、法语、西班牙语、俄语、越南语、泰语，通过 --mode 指定任意语言对。" } },
+          { "@type": "Question", "name": "收费吗？需要翻译 API Key 吗？", "acceptedAnswer": { "@type": "Answer", "text": "图译免费，MIT 开源。搭配 AI 助手走 extract / apply 闭环完全不需要额外翻译 API Key；也可以接本地 Ollama、内网 OpenAI 兼容接口或 DeepL / Azure。" } },
+          { "@type": "Question", "name": "图纸会被上传吗？", "acceptedAnswer": { "@type": "Answer", "text": "图纸文件不上传。支持 --offline 离线模式与内网网页服务（tuyi serve --offline），完全在局域网或本机运行。" } }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <a class="skip" href="#install">跳到安装</a>
+
+  <header class="nav">
+    <div class="wrap">
+      <a class="brand" href="./" translate="no">图译 Tuyi</a>
+      <nav class="nav-links" aria-label="主菜单">
+        <a class="hide-sm" href="#how">怎么用</a>
+        <a class="hide-sm" href="#ai">AI 助手</a>
+        <a class="hide-sm" href="#faq">问答</a>
+        <a href="en.html" lang="en">English</a>
+        <a class="gh" href="https://github.com/erict16/tuyi" aria-label="GitHub">
+          <span>GitHub</span>
+          <b data-stars></b>
+        </a>
+        <a class="btn primary small" href="#install">安装</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero">
+      <div class="wrap">
+        <p class="eyebrow"><b>免费开源</b><span translate="no">DWG/DXF Localization Engine</span></p>
+        <h1>图纸上的字，<br /><em>换成任何语言</em></h1>
+        <p class="lead">图译打开 DWG / DXF，把标题栏、注释、块属性、标注、表格里的字译好，写回图纸，另存一份新文件。原图不动，不用装 AutoCAD。</p>
+        <div class="cta">
+          <a class="btn primary" href="#install">安装图译</a>
+          <a class="btn" href="https://github.com/erict16/tuyi">在 GitHub 上点星</a>
+        </div>
+        <p class="cta-note">Windows · macOS · Linux · CLI / AI Skill / MCP · <span data-ver>v0.4.1</span></p>
+
+        <figure class="stage" data-stage>
+          <div class="stage-bar">
+            <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span class="file"><span class="prefix" data-prefix></span>floor_plan.dwg</span>
+            <span class="pair" aria-hidden="true"><span data-from>中文</span>→<b data-to>English</b></span>
+          </div>
+          <div class="sheet">
+            <svg class="plan" viewBox="0 0 960 560" role="img" aria-label="一张平面布置图。图译把图上的字逐个换成英语、日语、韩语、西班牙语、法语、德语和俄语。"></svg>
+          </div>
+        </figure>
+        <div class="langs" role="group" aria-label="换一种语言">
+          <button type="button" data-lang="zh" aria-pressed="true">中文</button>
+          <button type="button" data-lang="en" lang="en" aria-pressed="false">English</button>
+          <button type="button" data-lang="ja" lang="ja" aria-pressed="false">日本語</button>
+          <button type="button" data-lang="ko" lang="ko" aria-pressed="false">한국어</button>
+          <button type="button" data-lang="es" lang="es" aria-pressed="false">Español</button>
+          <button type="button" data-lang="fr" lang="fr" aria-pressed="false">Français</button>
+          <button type="button" data-lang="de" lang="de" aria-pressed="false">Deutsch</button>
+          <button type="button" data-lang="ru" lang="ru" aria-pressed="false">Русский</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="section tint">
+      <div class="wrap center">
+        <p class="kicker" data-reveal>图上的字</p>
+        <h2 class="h2" data-reveal style="--d: 80ms">该译的，一个都不落。</h2>
+        <p class="sub" data-reveal style="--d: 160ms">36 种语言互译。内置 936+ 工业术语库先匹配，型号、标准号、联结组与人名签名自动保护。</p>
+        <ul class="chips" data-reveal style="--d: 240ms">
+          <li>单行文字 <code>TEXT</code></li>
+          <li>多行文字 <code>MTEXT</code></li>
+          <li>块属性 <code>ATTRIB</code></li>
+          <li>多重引线 <code>MULTILEADER</code></li>
+          <li>标注 <code>DIMENSION</code></li>
+          <li>表格 <code>TABLE</code></li>
+          <li>标题栏</li>
+          <li>外部参照 <code>XREF</code></li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="how" class="section">
+      <div class="wrap center">
+        <p class="kicker" data-reveal>三步闭环</p>
+        <h2 class="h2" data-reveal style="--d: 80ms">提取、翻译、写回校样，全程不碰原图。</h2>
+        <ol class="steps">
+          <li class="step" data-reveal>
+            <h3>提取审校表</h3>
+            <p>跨整套图纸去重，先用术语库预填，并测算每处表格单元格的字宽预算。</p>
+          </li>
+          <li class="step" data-reveal style="--d: 90ms">
+            <h3>AI 补全或一步直译</h3>
+            <p>交给 AI 助手零 Key 补全剩余译文，或用本地 Ollama、内网模型、DeepL、Azure 一步跑完。</p>
+          </li>
+          <li class="step" data-reveal style="--d: 180ms">
+            <h3>写回图纸并出校样</h3>
+            <p>按原位置写回新文件，自动核对残留与溢出，直接输出黑白或彩色 PDF / PNG 校样。</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="section tint">
+      <div class="wrap">
+        <div class="center">
+          <p class="kicker" data-reveal>为什么用图译</p>
+          <h2 class="h2" data-reveal style="--d: 80ms">为工程图纸做的本地化引擎，不是贴进网页的翻译。</h2>
+        </div>
+        <ul class="features">
+          <li class="feature wide" data-reveal>
+            <h3>任何语言，零 Key 或自选引擎</h3>
+            <p>36 种语言互译。搭配 AI 助手（Skill / MCP）无需额外翻译 API Key；也支持本机 Ollama、内网 OpenAI 兼容接口、DeepL 与 Azure。</p>
+            <ul class="engines"><li>AI Skill</li><li>MCP</li><li>Ollama 本机</li><li>OpenAI 兼容</li><li>DeepL / Azure</li></ul>
+          </li>
+          <li class="feature wide" data-reveal style="--d: 90ms">
+            <h3>原图不动，自动适配图框与单元格</h3>
+            <p>译文写回新文件，不改原图。标题与表格文字按单元格和引线平台空间自动缩放，CAXA 单字拆分自动重组。</p>
+          </li>
+          <li class="feature" data-reveal>
+            <h3>936+ 工业术语与型号保护</h3>
+            <p>内置变压器（IEC 60076）、电气、机械、开关、建筑词库，自动保护标准号、钢号、端子号与人名签名。</p>
+          </li>
+          <li class="feature" data-reveal style="--d: 90ms">
+            <h3>整套图纸与 XREF</h3>
+            <p>支持递归目录、跟随外部参照 <code>--follow-xrefs</code>、还原目录树与 <code>--keep-name</code> 保持参照路径。</p>
+          </li>
+          <li class="feature" data-reveal style="--d: 180ms">
+            <h3>PDF / PNG 校样与内网服务</h3>
+            <p>一键出黑白或彩色 A4 / A3 图纸校样；也可运行 <code>tuyi serve --offline</code> 给团队起零依赖内网网页与 REST API。</p>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="ai" class="section">
+      <div class="wrap ai">
+        <div>
+          <p class="kicker" data-reveal>交给 AI</p>
+          <h2 class="h2" data-reveal style="--d: 80ms">一句话，让 AI 助手译完整个文件夹。</h2>
+          <p class="sub" data-reveal style="--d: 160ms">装好 Skill 或接上 MCP 后，助手自动完成提取、补全译文、写回、核对溢出和出图校样，不弹窗、不打断。</p>
+          <div class="prompt" data-reveal style="--d: 240ms">
+            <p id="ai-prompt">用图译（Tuyi）把「图纸」文件夹里的 DWG / DXF 译成英文，另存到「译好」目录，原图不要改，最后导出黑白 PDF 和 PNG 让我检查。</p>
+            <button class="copy" type="button" data-copy="ai-prompt">复制</button>
+          </div>
+          <ul class="agents" data-reveal style="--d: 300ms" aria-label="能用的助手">
+            <li>Claude Code</li><li>Codex</li><li>Cursor</li><li>Antigravity</li><li>WorkBuddy</li><li>ChatGPT</li>
+          </ul>
+        </div>
+        <div class="term" data-reveal style="--d: 120ms" data-term='[["c","# 零 API Key 闭环：提取 → 写回 → 核对 → 出图"],["cmd","tuyi extract 图纸 --bundle -o terms.json --glossary all"],["ok","terms.json (unique: 14, glossary: 12)"],["cmd","tuyi apply 图纸 --map terms.json --output-dir 译好 --keep-name"],["ok","译好/floor_plan.dxf"],["cmd","tuyi verify 译好 --json && tuyi pdf 译好 --output-dir 校样 --appearance 黑白 --png"],["ok","校样/floor_plan.pdf · floor_plan.png"]]'>
+          <div class="term-bar" aria-hidden="true"><i></i><i></i><i></i></div>
+          <pre aria-label="命令行示例"></pre>
+        </div>
+      </div>
+    </section>
+
+    <section id="install" class="section tint">
+      <div class="wrap center">
+        <p class="kicker" data-reveal>安装</p>
+        <h2 class="h2" data-reveal style="--d: 80ms">把这段话发给你的 AI 助手，直接装好。</h2>
+        <p class="sub" data-reveal style="--d: 160ms"><span data-ver>v0.4.1</span> · MIT 开源 · Python 3.10+ · Windows / macOS / Linux</p>
+        <div class="dl">
+          <article class="dl-card current" data-reveal>
+            <h3>Prompt 一键安装（推荐）</h3>
+            <p>复制发给 Claude Code、Codex、Cursor、Antigravity 等助手，自动装好 CLI、Skill 并检查环境。</p>
+            <div class="prompt">
+              <p id="install-prompt">帮我安装图译（Tuyi）：运行 pipx install tuyi（没装 pipx 就用 pip install tuyi），装好后运行 tuyi skill install 把技能装到当前助手里，再运行 tuyi doctor --json 检查环境和 ODA File Converter。</p>
+              <button class="copy" type="button" data-copy="install-prompt">复制</button>
+            </div>
+            <small>装完后直接让助手翻译你的图纸文件夹即可，不需要手动记任何参数。</small>
+          </article>
+          <article class="dl-card" data-reveal style="--d: 90ms">
+            <h3>命令行 / MCP / 内网</h3>
+            <p>自己敲两行命令装好，或接进 MCP 客户端与团队内网。</p>
+            <div class="prompt">
+              <pre id="install-cmd">pipx install tuyi
+tuyi skill install --target claude</pre>
+              <button class="copy" type="button" data-copy="install-cmd">复制</button>
+            </div>
+            <small>支持 <code>--target claude|codex|cursor|antigravity</code>。MCP 配置跑 <code>tuyi mcp --print-config</code>，内网网页跑 <code>tuyi serve --offline</code>。</small>
+          </article>
+        </div>
+        <p class="dl-foot">DXF 装上就能译。译 DWG 需另装免费的 <a href="https://www.opendesign.com/guestfiles/oda_file_converter">ODA File Converter</a>。历史桌面安装包保留在 <a href="https://github.com/erict16/tuyi/releases/tag/v0.2.0">v0.2.0 Release</a>。</p>
+      </div>
+    </section>
+
+    <section id="faq" class="section">
+      <div class="wrap">
+        <div class="center">
+          <p class="kicker" data-reveal>问答</p>
+          <h2 class="h2" data-reveal style="--d: 80ms">常见问题</h2>
+        </div>
+        <div class="faq" data-reveal style="--d: 160ms">
+          <details>
+            <summary>怎么把 DWG 图纸里的中文翻译成英文？</summary>
+            <p>把上面的安装 Prompt 发给 AI 助手装好图译，然后直接告诉它「用图译把某文件夹里的 DWG 译成英文」。原图不动，新文件输出到单独目录。译 DWG 需先装免费的 ODA File Converter。</p>
+          </details>
+          <details>
+            <summary>要装 AutoCAD 吗？</summary>
+            <p>不用。图译直接读写 DXF；DWG 用免费的 ODA File Converter 转换，Windows、macOS、Linux 都能跑。</p>
+          </details>
+          <details>
+            <summary>能译成哪些语言？</summary>
+            <p>36 种语言互译，包括中文、英语、日语、韩语、德语、法语、西班牙语、俄语、越南语、泰语，通过 <code>--mode 源_to_目标</code> 指定。</p>
+          </details>
+          <details>
+            <summary>收费吗？必须买翻译 API Key 吗？</summary>
+            <p>图译免费，MIT 开源。搭配 AI 助手走 <code>extract</code> → <code>apply</code> 审校表闭环完全不需要额外翻译 Key；也支持本机 Ollama、内网 OpenAI 兼容接口或 DeepL / Azure。</p>
+          </details>
+          <details>
+            <summary>图纸会被上传吗？能在隔离内网用吗？</summary>
+            <p>图纸文件不上传。支持 <code>--offline</code> / <code>TUYI_OFFLINE=1</code> 严格离线模式，拦截所有公网翻译接口，并附带 Docker 与离线 wheel 打包脚本供内网部署。</p>
+          </details>
+          <details>
+            <summary>译错了或文字超框怎么办？</summary>
+            <p>直接改审校表（JSON / CSV / XLSX）里的对应行再 <code>tuyi apply</code> 即可，原图始终完好。<code>tuyi verify</code> 会自动标出残留原文与文字碰撞位置。</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <section class="closing">
+      <div class="wrap">
+        <h2 class="h2" data-reveal>下一张图纸，交给图译。</h2>
+        <div class="cta" data-reveal style="--d: 100ms">
+          <a class="btn primary" href="#install">复制 Prompt 安装</a>
+          <a class="btn" href="https://github.com/erict16/tuyi">看源码</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap">
+      <span translate="no">图译 Tuyi · <a href="https://github.com/erict16/tuyi/blob/main/LICENSE">MIT</a> · 最早分自 <a href="https://github.com/etianwang/CAD_translator">etianwang/CAD_translator</a></span>
+      <nav aria-label="页脚">
+        <a href="https://pypi.org/project/tuyi/">PyPI</a>
+        <a href="https://github.com/erict16/tuyi/releases">所有版本</a>
+        <a href="https://github.com/erict16/tuyi/issues">反馈问题</a>
+        <a href="en.html" lang="en">English</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script>
+    window.TUYI_TEXT = {
+      copied: "已复制",
+    };
+  </script>
+  <script src="assets/site.js" defer></script>
+</body>
+</html>
