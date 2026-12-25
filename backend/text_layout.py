@@ -1,6 +1,7 @@
 """Keep translated single-line labels inside their original drawing footprint."""
 from __future__ import annotations
 
+from bisect import bisect_left, bisect_right
 import math
 import re
 
@@ -177,6 +178,27 @@ def _anchor(entity, height: float):
     return x, centre, side
 
 
+def _cell_index(cache: dict, key):
+    idx_key = ("_cell_idx", key)
+    if idx_key in cache:
+        return cache[idx_key]
+    horiz = []
+    verts = []
+    for x0, y0, x1, y1 in cache[key]:
+        dx = abs(x1 - x0)
+        dy = abs(y1 - y0)
+        if dy <= 0.1 * max(dx, 1e-9):
+            horiz.append(((y0 + y1) / 2, min(x0, x1), max(x0, x1), dy))
+        elif dx <= 0.1 * max(dy, 1e-9):
+            verts.append(((x0 + x1) / 2, min(y0, y1), max(y0, y1), dx))
+    horiz.sort(key=lambda item: item[0])
+    h_keys = [item[0] for item in horiz]
+    verts.sort(key=lambda item: item[0])
+    result = (horiz, h_keys, verts)
+    cache[idx_key] = result
+    return result
+
+
 def _cell(entity, height: float, cache: dict):
     """Free width and height of the table cell a label sits in, or None.
 
@@ -191,17 +213,34 @@ def _cell(entity, height: float, cache: dict):
     key = id(layout.block_record) if hasattr(layout, "block_record") else id(layout)
     if key not in cache:
         cache[key] = _rules(layout)
+    horiz, h_keys, verts = _cell_index(cache, key)
     x, cy, side = anchor
     tol = height * 0.2
     low, top = cy - height * 0.25, cy + height * 0.25
-    left, right, below, above = [], [], [], []
-    for x0, y0, x1, y1 in cache[key]:
-        if abs(x1 - x0) <= tol and min(y0, y1) < low and max(y0, y1) > top:
-            wall = (x0 + x1) / 2
-            (left if wall < x - tol else right if wall > x + tol else []).append(wall)
-        elif abs(y1 - y0) <= tol and min(x0, x1) < x and max(x0, x1) > x:
-            rule = (y0 + y1) / 2
-            (below if rule < low else above if rule > top else []).append(rule)
+    band = height * CELL_ROOM
+    lo_idx = bisect_left(h_keys, cy - band)
+    hi_idx = bisect_right(h_keys, cy + band)
+    below, above = [], []
+    for rule, xmin, xmax, dy in horiz[lo_idx:hi_idx]:
+        if dy <= tol and xmin < x and xmax > x:
+            if rule < low:
+                below.append(rule)
+            elif rule > top:
+                above.append(rule)
+    # A cell has a floor and a ceiling close to the label; a free label whose
+    # nearest walls are the sheet frame is not in one.
+    if not above or not below:
+        return None
+    room = min(above) - max(below)
+    if room > band:
+        return None
+    left, right = [], []
+    for wall, ymin, ymax, dx in verts:
+        if dx <= tol and ymin < low and ymax > top:
+            if wall < x - tol:
+                left.append(wall)
+            elif wall > x + tol:
+                right.append(wall)
     near_left = max(left) if left else None
     near_right = min(right) if right else None
     if side == "center":
@@ -216,13 +255,6 @@ def _cell(entity, height: float, cache: dict):
         if near_left is None:
             return None
         width = x - near_left
-    # A cell has a floor and a ceiling close to the label; a free label whose
-    # nearest walls are the sheet frame is not in one.
-    if not above or not below:
-        return None
-    room = min(above) - max(below)
-    if room > height * CELL_ROOM:
-        return None
     return max(0.0, width - height * 0.6), room
 
 

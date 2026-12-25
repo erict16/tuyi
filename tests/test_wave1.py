@@ -100,7 +100,7 @@ class WaveTests(unittest.TestCase):
                 request.reset_mock()
 
     def test_doctor_skill_glossary(self):
-        self.assertEqual(self.cli("doctor")["version"], "0.4.0")
+        self.assertEqual(self.cli("doctor")["version"], "0.4.1")
         dest = self.cli("skill", "install", "--dir", self.root)["path"]
         self.assertEqual(Path(dest).read_text("utf8"), self.cli("skill", "show")["content"])
         self.assertTrue(self.cli("glossary", "list")["terms"])

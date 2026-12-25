@@ -454,11 +454,15 @@ def extract_preview(
     skip_numbers: bool = False,
     skip_dupes: bool = False,
     skip_nonsource: bool = False,
+    doc=None,
 ) -> dict:
+    import contextlib
+
     translator = CADChineseTranslator()
     translator.enable_v02_entities = bool(enable_v02)
-    with open_work_dxf(path) as work_dxf:
-        doc = _read_dxf(work_dxf)
+    with (contextlib.nullcontext(None) if doc is not None else open_work_dxf(path)) as work_dxf:
+        if doc is None:
+            doc = _read_dxf(work_dxf)
         raw = translator.extract_text_entities(
             doc,
             mode,
@@ -547,8 +551,8 @@ def extract_preview(
             if inspect == "verify":
                 from backend.verify import visible_rows
                 rows = visible_rows(doc, rows)
-            extra = dict(proxy_warnings=proxies, xrefs=refs,
-                         layout_collisions=label_geometry(doc, rows, inspect == "verify"))
+            collisions = [] if inspect == "extract_fast" else label_geometry(doc, rows, inspect == "verify")
+            extra = dict(proxy_warnings=proxies, xrefs=refs, layout_collisions=collisions)
     return {**extra, "path": path, "count": len(rows), "unique": len(seen), "items": rows}
 
 
@@ -722,6 +726,8 @@ def writeback_rows(
     include_blocks: bool = False,
     enable_v02: bool = True,
     style: str = "纯译文",
+    doc=None,
+    session=None,
 ) -> dict:
     if not path or not os.path.isfile(path):
         raise FileNotFoundError("图纸不存在")
@@ -757,10 +763,14 @@ def writeback_rows(
         _ = level
         translator.safe_log(message)
 
-    with CadConversionSession(path, log, "source", "") as session:
-        work_input = session.work_input
-        work_output = session.work_output_path() or output_file
-        doc = _read_dxf(work_input)
+    import contextlib
+
+    ctx = contextlib.nullcontext(session) if session is not None else CadConversionSession(path, log, "source", "")
+    with ctx as active_session:
+        work_input = active_session.work_input
+        work_output = active_session.work_output_path() or output_file
+        if doc is None:
+            doc = _read_dxf(work_input)
         written = 0
         missing = 0
         if style != "纯译文":
@@ -800,8 +810,8 @@ def writeback_rows(
         try:
             with atomic_output_path(work_output) as temporary_output:
                 doc.saveas(temporary_output)
-            if session.meta.is_dwg or session.output_needs_oda:
-                session.finalize(work_output, output_file)
+            if active_session.meta.is_dwg or active_session.output_needs_oda:
+                active_session.finalize(work_output, output_file)
         except Exception:
             raise ValueError("文件保存失败") from None
     return {
@@ -898,6 +908,7 @@ def translate_drawing(
     font_override="",
     output_name: str = "",
     translate_filename: bool = False,
+    keep_name: bool = False,
     project_package_path: str = "",
     provider: str = "deepl",
     engine: dict | None = None,
@@ -921,6 +932,8 @@ def translate_drawing(
         builtin_glossary=builtin_glossary, protection=protection,
     )
     named = strip_cad_suffix(output_name)
+    if not named and keep_name:
+        named = Path(path).stem
     if not named:
         from backend.translator import apply_builtin_glossary
 
@@ -1086,7 +1099,7 @@ def _font_chars(path: Path | None) -> set[int]:
     return _cmaps[key]
 
 
-_ENGINEERING = frozenset("ØΦ±°µμΩ△∠≤≥×²³□δΔ")
+_ENGINEERING = frozenset("ØΦ±°µμΩ△∠≤≥≈≠℃㎡℉∞‰×²³□δΔ")
 
 
 def _symbol_style(doc, text):
@@ -1096,9 +1109,17 @@ def _symbol_style(doc, text):
     if not _ENGINEERING.intersection(text) and required <= _font_chars(bundled_font_path()):
         return ""
     win = Path(os.environ.get("WINDIR", "C:/Windows")) / "Fonts"
-    candidates = (*_ARIAL_CANDIDATES, win / "seguisym.ttf", win / "malgun.ttf",
-                  win / "msyh.ttc", Path("/Library/Fonts/Arial Unicode.ttf"),
-                  Path("/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc"))
+    candidates = (
+        *_ARIAL_CANDIDATES,
+        win / "msyh.ttc",
+        win / "simsun.ttc",
+        win / "seguisym.ttf",
+        win / "malgun.ttf",
+        Path("/System/Library/Fonts/Supplemental/Arial Unicode.ttf"),
+        Path("/System/Library/Fonts/STHeiti Medium.ttc"),
+        Path("/Library/Fonts/Arial Unicode.ttf"),
+        Path("/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc"),
+    )
     for font in candidates:
         if required <= _font_chars(font):
             style = _SYMBOL_STYLE if font == _arial_ttf() else f"{_SYMBOL_STYLE}_{font.stem}"
@@ -1153,12 +1174,23 @@ def _prepare_plot_text(doc) -> None:
         if swapped != text:
             text = swapped
             entity.dxf.text = text
-        if ensure_cjk_style(doc, entity, _decode_unicode_escapes(text), plotting=True):
+        decoded = _decode_unicode_escapes(text)
+        has_cjk = bool(_CJK_CHAR.search(decoded))
+        if has_cjk:
+            from backend.styles import bundled_font_path
+            required = {ord(c) for c in decoded if c.isprintable()}
+            symbol = "" if required <= _font_chars(bundled_font_path()) else _symbol_style(doc, decoded)
+            if symbol:
+                entity.dxf.style = symbol
+                if entity.dxftype() == "MTEXT":
+                    entity.dxf.text = re.sub(r"\\[fF][^;\\]*;", "", text)
+                continue
+        if ensure_cjk_style(doc, entity, decoded, plotting=True):
             if entity.dxftype() == "MTEXT":
                 entity.dxf.text = re.sub(r"\\[fF][^;\\]*;", "", text)
             continue
-        if any(ord(c) > 127 for c in text):
-            symbol = _symbol_style(doc, text)
+        if any(ord(c) > 127 for c in decoded):
+            symbol = _symbol_style(doc, decoded)
             if symbol:
                 entity.dxf.style = symbol
 
@@ -1167,16 +1199,45 @@ _PLOT_FRONTEND = None
 
 
 def _plot_frontend():
-    """ezdxf's Frontend, but TEXT drawn from proxy graphics is cleaned first.
+    """ezdxf's Frontend, with proxy-text cleanup and white masks in 黑白 mode.
 
     Proxy labels (a CAD add-on's leaders) only exist while drawing, so
-    _prepare_plot_text never sees them.
+    _prepare_plot_text never sees them. Under ColorPolicy.BLACK, ezdxf's
+    pipeline otherwise turns MTEXT/DIMENSION background masks and WIPEOUT
+    fills solid black, obscuring the text.
     """
     global _PLOT_FRONTEND
     if _PLOT_FRONTEND is None:
         from ezdxf.addons.drawing import Frontend
+        from ezdxf.addons.drawing.config import ColorPolicy
+        from ezdxf.addons.drawing.pipeline import BkPoints2d
 
         class PlotFrontend(Frontend):
+            def __init__(self, ctx, out, config=None, bbox_cache=None):
+                super().__init__(ctx, out, config, bbox_cache)
+                self._out = out
+                if self.config.color_policy == ColorPolicy.BLACK:
+                    orig_fill = self.pipeline.draw_filled_polygon
+
+                    def draw_filled_polygon(points, properties):
+                        if str(getattr(properties, "color", "") or "")[:7].lower() == "#ffffff":
+                            self._out.draw_filled_polygon(BkPoints2d(points), properties)
+                            return
+                        orig_fill(points, properties)
+
+                    self.pipeline.draw_filled_polygon = draw_filled_polygon
+
+            def draw_mtext_entity(self, entity, properties):
+                bg_fill = int(entity.dxf.get("bg_fill", 0) or 0)
+                if self.config.color_policy == ColorPolicy.BLACK and (bg_fill & 3):
+                    entity.dxf.bg_fill = (bg_fill & ~3) | 3
+                    try:
+                        super().draw_mtext_entity(entity, properties)
+                    finally:
+                        entity.dxf.bg_fill = bg_fill
+                    return
+                super().draw_mtext_entity(entity, properties)
+
             def draw_text_entity_2d(self, entity, properties):
                 if entity.is_virtual and entity.dxftype() == "TEXT":
                     raw = str(entity.dxf.get("text", "") or "")
@@ -1312,7 +1373,7 @@ def _page_properties(layout, appearance: str):
     appearance = normalize_pdf_appearance(appearance)
     if appearance == "Chrome":
         props.set_colors(CHROME_BACKGROUND)
-    elif appearance in {"彩色", "黑白"}:
+    else:
         props.set_colors(COLOR_BACKGROUND)
     return props
 
@@ -1591,13 +1652,14 @@ def follow_references(inputs, warnings):
                               if target.is_relative_to(Path(path).parent) else Path()))
 
 
-def extract_bundle(inputs, *, follow_xrefs=False, mode="zh_to_en", glossary="all", project_package_path="", **filters):
+def extract_bundle(inputs, *, follow_xrefs=False, mode="zh_to_en", glossary="all", project_package_path="", fast=False, **filters):
     """One editable target per source, with every occurrence retained."""
     entries = {}
     proxies, xrefs, files = [], [], []
     warnings = {}
+    inspect_mode = "extract_fast" if fast else "extract"
     for path, _ in (follow_references(inputs, warnings) if follow_xrefs else drawing_inputs(inputs)):
-        preview = extract_preview(path, mode=mode, inspect="extract", **{**REGULAR_EXTRACT, **filters})
+        preview = extract_preview(path, mode=mode, inspect=inspect_mode, **{**REGULAR_EXTRACT, **filters})
         files.append(path)
         proxies.extend(dict(w, file=path) for w in preview["proxy_warnings"])
         xrefs.extend(dict(w, file=path) for w in preview["xrefs"])
@@ -1635,11 +1697,11 @@ def read_translation_map(path, mode="zh_to_en"):
 
 
 def apply_translation_map(path, map_file, *, mode="zh_to_en", output_dir="", output_name="",
-                          style="纯译文", translate_filename=False, preserve_tree=False, protection=DEFAULT, font_override=""):
+                          style="纯译文", translate_filename=False, keep_name=False, preserve_tree=False, protection=DEFAULT, font_override=""):
     if isinstance(path, (list, tuple)) or Path(path).is_dir():
         return [apply_translation_map(p, map_file, mode=mode, style=style,
                     output_dir=str(Path(resolve_output_dir(output_dir)) / rel) if preserve_tree else output_dir,
-                    translate_filename=translate_filename, protection=protection, font_override=font_override) for p, rel in drawing_inputs(path)]
+                    translate_filename=translate_filename, keep_name=keep_name, protection=protection, font_override=font_override) for p, rel in drawing_inputs(path)]
     path = str(path)
     imported = read_translation_map(map_file, mode)
     translations = {}
@@ -1653,18 +1715,24 @@ def apply_translation_map(path, map_file, *, mode="zh_to_en", output_dir="", out
     restrict = any(f == original for f, _, _ in scoped)
     if restrict:
         filters.update(include_locked=True, include_off=True, include_frozen=True)
-    items = extract_preview(path, mode=mode, **filters)["items"]
-    for row in items:
-        if restrict and (original, row["handle"], row["field"]) not in scoped:
-            row["excluded"] = True
-            continue
-        if translations.get(row["source"]):
-            protection.check(row["source"], translations[row["source"]])
-        row.update(target=translations.get(row["source"], ""), via="edit", selected=True)
-    if not output_name:
-        stem = Path(path).stem
-        if translate_filename:
-            stem = sanitize_filename_stem(_CJK_RUN.sub(lambda m: translations.get(m[0], m[0]), stem))
-        output_name = build_output_name(mode, stem, translate_filename=translate_filename)
-    return writeback_rows(path, items, output_dir=output_dir, output_name=output_name,
-                          style=style, mode=mode, include_blocks=True, font_override=font_override)
+    with CadConversionSession(path, lambda *_a, **_kw: None, "source", "") as session:
+        doc = _read_dxf(session.work_input)
+        items = extract_preview(path, mode=mode, doc=doc, **filters)["items"]
+        for row in items:
+            if restrict and (original, row["handle"], row["field"]) not in scoped:
+                row["excluded"] = True
+                continue
+            if translations.get(row["source"]):
+                protection.check(row["source"], translations[row["source"]])
+            row.update(target=translations.get(row["source"], ""), via="edit", selected=True)
+        if not output_name:
+            stem = Path(path).stem
+            if keep_name:
+                output_name = stem
+            else:
+                if translate_filename:
+                    stem = sanitize_filename_stem(_CJK_RUN.sub(lambda m: translations.get(m[0], m[0]), stem))
+                output_name = build_output_name(mode, stem, translate_filename=translate_filename)
+        return writeback_rows(path, items, output_dir=output_dir, output_name=output_name,
+                              style=style, mode=mode, include_blocks=True, font_override=font_override,
+                              doc=doc, session=session)

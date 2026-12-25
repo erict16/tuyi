@@ -185,6 +185,7 @@ def build_parser() -> argparse.ArgumentParser:
     extract.add_argument("--bundle", action="store_true", help="emit a single deduplicated bundle (default)")
     extract.add_argument("--glossary", default="all")
     extract.add_argument("--format", choices=["json", "csv", "xlsx"])
+    extract.add_argument("--fast", action="store_true", help="skip layout cell geometry scan on large drawings")
     extract.add_argument("-o", "--output", default="")
     apply = sub.add_parser("apply")
     apply.add_argument("--map", required=True)
@@ -197,6 +198,7 @@ def build_parser() -> argparse.ArgumentParser:
     for cmd in (translate, apply):
         cmd.add_argument("--font", default="auto")
         cmd.add_argument("--preserve-tree", action="store_true")
+        cmd.add_argument("--keep-name", action="store_true", help="keep original filename (preserves XREF relative paths)")
     for cmd in (extract, apply, verify):
         cmd.add_argument("inputs", nargs="+")
     for cmd in (extract, translate, apply):
@@ -303,7 +305,7 @@ def extract_command(args):
     from backend.storage import atomic_write_bytes, atomic_write_json
     pack, project = _glossary_args(args.glossary, "")
     bundle = extract_bundle(args.inputs, protection=args.protection, follow_xrefs=args.follow_xrefs, mode=args.mode, glossary=pack, project_package_path=project,
-                            **filters(args))
+                            fast=getattr(args, "fast", False), **filters(args))
     fmt = args.format or Path(args.output).suffix.lower().lstrip(".") or "json"
     if args.output or fmt != "json":
         path = Path(args.output or f"translations.{fmt}")
@@ -334,7 +336,8 @@ def one(args, path, relative):
         return export_one(path, output_dir=directory, output_name=args.output,
                           appearance=args.appearance, style=args.style, paper=args.paper,
                           png_dpi=args.dpi if args.png else 0)
-    options = dict(protection=args.protection, font_override=args.font, mode=args.mode, style=args.style, translate_filename=args.translate_filename)
+    options = dict(protection=args.protection, font_override=args.font, mode=args.mode, style=args.style,
+                   translate_filename=args.translate_filename, keep_name=getattr(args, "keep_name", False))
     if args.command == "apply":
         name = ""
         if args.output:

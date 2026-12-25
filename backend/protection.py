@@ -17,6 +17,32 @@ _BUILTIN = re.compile(
 )
 
 
+_CAD_TOGGLE = re.compile(r"%%[UuOoKk]")
+_UNIT_SUPER = {
+    "m2": ("m²", "㎡"),
+    "m3": ("m³", "㎥"),
+    "mm2": ("mm²",),
+    "mm3": ("mm³",),
+    "cm2": ("cm²",),
+    "cm3": ("cm³",),
+    "km2": ("km²",),
+}
+_HYPHEN_COUNT = re.compile(
+    r"^(\d+(?:\.\d+)?)-(?:hours?|days?|mins?|minutes?|secs?|seconds?|years?|months?|weeks?|"
+    r"phases?|poles?|wires?|ways?|cores?|steps?|stages?|layers?|levels?|sides?|lines?|points?|"
+    r"inch(?:es)?|foot|feet|met(?:er|re)s?|volts?|amps?|watts?|cycles?|speeds?|tiers?|pieces?)$",
+    re.IGNORECASE,
+)
+
+
+def _strip_cad_toggles(text):
+    return _CAD_TOGGLE.sub(lambda m: " " * len(m[0]), text)
+
+
+def _number_count(number, text):
+    return len(re.findall(rf"(?<!\d){re.escape(number)}(?!\d)", text))
+
+
 class Protection:
     def __init__(self, enabled=True, patterns=(), files=()):
         rules = list(patterns)
@@ -33,13 +59,15 @@ class Protection:
     def whole(self, text):
         from backend.drawings import looks_like_person_name
         text = text.strip()
-        return (any(rule.fullmatch(text) for rule in self.rules)
+        clean = _strip_cad_toggles(text).strip()
+        return (any(rule.fullmatch(clean) for rule in self.rules)
                 or self.enabled and looks_like_person_name(text))
 
     def spans(self, text):
+        clean = _strip_cad_toggles(text)
         end = 0
         start = None
-        matches = sorted(m.span() for rule in self.rules for m in rule.finditer(text) if m[0])
+        matches = sorted(m.span() for rule in self.rules for m in rule.finditer(clean) if m[0])
         for left, right in matches:
             if start is None or left >= end:
                 if start is not None:
@@ -73,10 +101,20 @@ class Protection:
         return "".join(pieces)
 
     def check(self, source, target):
+        clean_target = _strip_cad_toggles(target)
         actual = Counter(self.tokens(target))
         for token, count in Counter(self.tokens(source)).items():
-            if actual[token] < count:
-                raise ValueError(f"Missing protected token {token!r} in translation of {source!r}")
+            if actual[token] >= count:
+                continue
+            if token.isdigit() and _number_count(token, clean_target) >= count:
+                continue
+            super_alts = _UNIT_SUPER.get(token.lower())
+            if super_alts and sum(clean_target.lower().count(alt) for alt in super_alts) + actual[token] >= count:
+                continue
+            hyphen = _HYPHEN_COUNT.match(token)
+            if hyphen and _number_count(hyphen.group(1), clean_target) >= count:
+                continue
+            raise ValueError(f"Missing protected token {token!r} in translation of {source!r}")
 
 
 DEFAULT = Protection()

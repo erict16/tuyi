@@ -2,7 +2,7 @@
 
 [中文](README.md) · English
 
-![v0.4.0](https://img.shields.io/badge/version-0.4.0-146B63) ![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-35628A) ![MIT](https://img.shields.io/badge/license-MIT-444) ![Zero AutoCAD](https://img.shields.io/badge/AutoCAD-not_required-146B63)
+![v0.4.1](https://img.shields.io/badge/version-0.4.1-146B63) ![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-35628A) ![MIT](https://img.shields.io/badge/license-MIT-444) ![Zero AutoCAD](https://img.shields.io/badge/AutoCAD-not_required-146B63)
 
 **Tuyi is a desktop-class localization engine for DWG and DXF drawings.** Review a repeated label once across an entire drawing set. Write it back to every occurrence and inspect the result on PDF and PNG proofs.
 

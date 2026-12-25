@@ -2,7 +2,7 @@
 
 中文 · [English](README.en.md)
 
-![v0.4.0](https://img.shields.io/badge/version-0.4.0-146B63) ![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-35628A) ![MIT](https://img.shields.io/badge/license-MIT-444) ![Zero AutoCAD](https://img.shields.io/badge/AutoCAD-not_required-146B63)
+![v0.4.1](https://img.shields.io/badge/version-0.4.1-146B63) ![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-35628A) ![MIT](https://img.shields.io/badge/license-MIT-444) ![Zero AutoCAD](https://img.shields.io/badge/AutoCAD-not_required-146B63)
 
 **图译是桌面级 DWG/DXF 本地化引擎。** 把整套图纸中的重复标注合并成一张审校表，译一次，按原位置写回每张图，再用 PDF 和 PNG 校样检查排版。
 
