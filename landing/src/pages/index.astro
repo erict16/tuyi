@@ -66,13 +66,11 @@ const jsonLd = {
   <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
 </head>
 <body>
-  <a class="skip" href="#install" data-t="skip">{zh.skip}</a>
-
   <header class="nav">
     <div class="wrap">
-      <a class="brand" href="./" translate="no" data-t="brand">{zh.brand}</a>
+      <a class="brand" href="#top" translate="no" data-t="brand">{zh.brand}</a>
       <nav class="nav-links" aria-label="Main">
-        <a class="hide-sm" href="#how" data-t="navHow">{zh.navHow}</a>
+        <a class="hide-sm" href="#features" data-t="navFeatures">{zh.navFeatures}</a>
         <a class="hide-sm" href="#ai" data-t="navAi">{zh.navAi}</a>
         <a class="hide-sm" href="#faq" data-t="navFaq">{zh.navFaq}</a>
         <button class="lang-toggle" type="button" data-toggle-lang data-t="langSwitch">{zh.langSwitch}</button>
@@ -80,22 +78,39 @@ const jsonLd = {
           <span>GitHub</span>
           <b data-stars></b>
         </a>
-        <a class="btn primary small" href="#install" data-t="navInstall">{zh.navInstall}</a>
       </nav>
     </div>
   </header>
 
-  <main id="main">
+  <main id="top">
     <section class="hero">
       <div class="wrap">
-        <p class="eyebrow"><b data-t="eyebrowBadge">{zh.eyebrowBadge}</b><span translate="no" data-t="eyebrowText">{zh.eyebrowText}</span></p>
+        <p class="eyebrow">
+          <span class="ver-pill" data-ver>v0.4.1</span>
+          <span translate="no" data-t="eyebrowText">{zh.eyebrowText}</span>
+        </p>
         <h1 data-h="heroTitleHtml" set:html={zh.heroTitleHtml} />
         <p class="lead" data-t="heroLead">{zh.heroLead}</p>
-        <div class="cta">
-          <a class="btn primary" href="#install" data-t="heroCtaPrimary">{zh.heroCtaPrimary}</a>
-          <a class="btn" href="https://github.com/erict16/tuyi" data-t="heroCtaSecondary">{zh.heroCtaSecondary}</a>
+
+        <div id="install" class="hero-install" data-install-box>
+          <div class="hi-bar">
+            <div class="hi-tabs" role="tablist" aria-label="Install method">
+              <button type="button" role="tab" aria-selected="true" data-tab="prompt" data-t="tabPrompt">{zh.tabPrompt}</button>
+              <button type="button" role="tab" aria-selected="false" data-tab="cli" data-t="tabCli">{zh.tabCli}</button>
+            </div>
+            <span class="hi-meta">Claude Code · Codex · Cursor · Antigravity</span>
+          </div>
+          <div class="hi-panel" data-panel="prompt">
+            <p id="install-prompt" data-t="installPrompt">{zh.installPrompt}</p>
+            <button class="hi-copy" type="button" data-copy="install-prompt" data-copy-label="copyPrompt" data-t="copyPrompt">{zh.copyPrompt}</button>
+          </div>
+          <div class="hi-panel" data-panel="cli" hidden>
+            <pre id="install-cmd"><span class="p">$</span> <span data-t="installCmd">{zh.installCmd}</span></pre>
+            <button class="hi-copy" type="button" data-copy="install-cmd-raw" data-copy-label="copyCmd" data-t="copyCmd">{zh.copyCmd}</button>
+            <span id="install-cmd-raw" hidden data-t="installCmd">{zh.installCmd}</span>
+          </div>
         </div>
-        <p class="cta-note"><span data-t="heroNotePrefix">{zh.heroNotePrefix}</span><span data-ver>v0.4.1</span></p>
+        <p class="hero-foot" data-h="heroFootHtml" set:html={zh.heroFootHtml} />
 
         <figure class="stage" data-stage>
           <div class="stage-bar">
@@ -120,35 +135,7 @@ const jsonLd = {
       </div>
     </section>
 
-    <section class="section tint">
-      <div class="wrap center">
-        <p class="kicker" data-reveal data-t="chipsKicker">{zh.chipsKicker}</p>
-        <h2 class="h2" data-reveal style="--d: 80ms" data-t="chipsTitle">{zh.chipsTitle}</h2>
-        <p class="sub" data-reveal style="--d: 160ms" data-t="chipsSub">{zh.chipsSub}</p>
-        <ul class="chips" data-reveal style="--d: 240ms">
-          {zh.chipsHtml.map((chip, i) => (
-            <li data-h={`chipsHtml.${i}`} set:html={chip} />
-          ))}
-        </ul>
-      </div>
-    </section>
-
-    <section id="how" class="section">
-      <div class="wrap center">
-        <p class="kicker" data-reveal data-t="howKicker">{zh.howKicker}</p>
-        <h2 class="h2" data-reveal style="--d: 80ms" data-t="howTitle">{zh.howTitle}</h2>
-        <ol class="steps">
-          {zh.steps.map((step, i) => (
-            <li class="step" data-reveal style={i ? `--d: ${i * 90}ms` : undefined}>
-              <h3 data-t={`steps.${i}.title`}>{step.title}</h3>
-              <p data-t={`steps.${i}.body`}>{step.body}</p>
-            </li>
-          ))}
-        </ol>
-      </div>
-    </section>
-
-    <section class="section tint">
+    <section id="features" class="section tint">
       <div class="wrap">
         <div class="center">
           <p class="kicker" data-reveal data-t="featKicker">{zh.featKicker}</p>
@@ -192,11 +179,20 @@ const jsonLd = {
           <p class="sub" data-reveal style="--d: 160ms" data-t="aiSub">{zh.aiSub}</p>
           <div class="prompt" data-reveal style="--d: 240ms">
             <p id="ai-prompt" data-t="aiPrompt">{zh.aiPrompt}</p>
-            <button class="copy" type="button" data-copy="ai-prompt" data-t="copy">{zh.copy}</button>
+            <button class="copy" type="button" data-copy="ai-prompt" data-copy-label="copy" data-t="copy">{zh.copy}</button>
           </div>
-          <ul class="agents" data-reveal style="--d: 300ms" aria-label="Compatible agents">
-            <li>Claude Code</li><li>Codex</li><li>Cursor</li><li>Antigravity</li><li>WorkBuddy</li><li>ChatGPT</li>
-          </ul>
+          <div class="extra-cmds" data-reveal style="--d: 300ms">
+            <div class="mini-cmd">
+              <span data-t="extraMcpLabel">{zh.extraMcpLabel}</span>
+              <code id="mcp-cmd">tuyi mcp --print-config</code>
+              <button class="copy-ghost" type="button" data-copy="mcp-cmd" data-copy-label="copy" data-t="copy">{zh.copy}</button>
+            </div>
+            <div class="mini-cmd">
+              <span data-t="extraServeLabel">{zh.extraServeLabel}</span>
+              <code id="serve-cmd">tuyi serve --offline</code>
+              <button class="copy-ghost" type="button" data-copy="serve-cmd" data-copy-label="copy" data-t="copy">{zh.copy}</button>
+            </div>
+          </div>
         </div>
         <div class="term" data-reveal style="--d: 120ms" data-term>
           <div class="term-bar" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -205,58 +201,18 @@ const jsonLd = {
       </div>
     </section>
 
-    <section id="install" class="section tint">
-      <div class="wrap center">
-        <p class="kicker" data-reveal data-t="installKicker">{zh.installKicker}</p>
-        <h2 class="h2" data-reveal style="--d: 80ms" data-t="installTitle">{zh.installTitle}</h2>
-        <p class="sub" data-reveal style="--d: 160ms"><span data-ver>v0.4.1</span><span data-t="installSubSuffix">{zh.installSubSuffix}</span></p>
-        <div class="dl">
-          <article class="dl-card current" data-reveal>
-            <h3 data-t="installCard1Title">{zh.installCard1Title}</h3>
-            <p data-t="installCard1Desc">{zh.installCard1Desc}</p>
-            <div class="prompt">
-              <p id="install-prompt" data-t="installPrompt">{zh.installPrompt}</p>
-              <button class="copy" type="button" data-copy="install-prompt" data-t="copy">{zh.copy}</button>
-            </div>
-            <small data-t="installCard1Small">{zh.installCard1Small}</small>
-          </article>
-          <article class="dl-card" data-reveal style="--d: 90ms">
-            <h3 data-t="installCard2Title">{zh.installCard2Title}</h3>
-            <p data-t="installCard2Desc">{zh.installCard2Desc}</p>
-            <div class="prompt">
-              <pre id="install-cmd" data-t="installCmd">{zh.installCmd}</pre>
-              <button class="copy" type="button" data-copy="install-cmd" data-t="copy">{zh.copy}</button>
-            </div>
-            <small data-h="installCard2SmallHtml" set:html={zh.installCard2SmallHtml} />
-          </article>
-        </div>
-        <p class="dl-foot" data-h="installFootHtml" set:html={zh.installFootHtml} />
-      </div>
-    </section>
-
-    <section id="faq" class="section">
+    <section id="faq" class="section tint">
       <div class="wrap">
         <div class="center">
-          <p class="kicker" data-reveal data-t="faqKicker">{zh.faqKicker}</p>
-          <h2 class="h2" data-reveal style="--d: 80ms" data-t="faqTitle">{zh.faqTitle}</h2>
+          <h2 class="h2" data-reveal data-t="faqTitle">{zh.faqTitle}</h2>
         </div>
-        <div class="faq" data-reveal style="--d: 160ms">
+        <div class="faq" data-reveal style="--d: 100ms">
           {zh.faqs.map((item, i) => (
             <details>
               <summary data-t={`faqs.${i}.q`}>{item.q}</summary>
               <p data-h={`faqs.${i}.aHtml`} set:html={item.aHtml} />
             </details>
           ))}
-        </div>
-      </div>
-    </section>
-
-    <section class="closing">
-      <div class="wrap">
-        <h2 class="h2" data-reveal data-t="closingTitle">{zh.closingTitle}</h2>
-        <div class="cta" data-reveal style="--d: 100ms">
-          <a class="btn primary" href="#install" data-t="closingPrimary">{zh.closingPrimary}</a>
-          <a class="btn" href="https://github.com/erict16/tuyi" data-t="closingSecondary">{zh.closingSecondary}</a>
         </div>
       </div>
     </section>

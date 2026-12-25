@@ -349,18 +349,35 @@
     });
   });
 
+  // ---------- install box tabs ----------
+  const installBox = document.querySelector('[data-install-box]');
+  if (installBox) {
+    const tabs = [...installBox.querySelectorAll('[data-tab]')];
+    const panels = [...installBox.querySelectorAll('[data-panel]')];
+    tabs.forEach((tab) => {
+      tab.addEventListener('click', () => {
+        const target = tab.dataset.tab;
+        tabs.forEach((t) => t.setAttribute('aria-selected', t === tab ? 'true' : 'false'));
+        panels.forEach((p) => {
+          p.hidden = p.dataset.panel !== target;
+        });
+      });
+    });
+  }
+
   // ---------- copy ----------
   document.querySelectorAll('[data-copy]').forEach((button) => {
     button.addEventListener('click', async () => {
       const source = document.getElementById(button.dataset.copy);
       const dict = CONTENT[uiLang] || {};
+      const labelKey = button.dataset.copyLabel || 'copy';
       try {
         await navigator.clipboard.writeText((source?.textContent || '').trim());
         button.dataset.copied = 'true';
         button.textContent = dict.copied || 'Copied';
         setTimeout(() => {
           button.dataset.copied = 'false';
-          button.textContent = (CONTENT[uiLang] || {}).copy || 'Copy';
+          button.textContent = (CONTENT[uiLang] || {})[labelKey] || 'Copy';
         }, 1600);
       } catch (_) {}
     });
