@@ -1,0 +1,284 @@
+---
+import '../styles/site.css';
+import { CONTENT } from '../data/content';
+
+const zh = CONTENT.zh;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'SoftwareApplication',
+      name: '图译 Tuyi',
+      alternateName: ['Tuyi', '图译', 'Tuyi DWG/DXF Localization Engine'],
+      url: 'https://erict16.github.io/tuyi/',
+      image: 'https://erict16.github.io/tuyi/shots/og.png',
+      description: zh.description,
+      applicationCategory: 'DesignApplication',
+      operatingSystem: 'Windows, macOS, Linux',
+      license: 'https://github.com/erict16/tuyi/blob/main/LICENSE',
+      downloadUrl: 'https://pypi.org/project/tuyi/',
+      softwareVersion: '0.4.1',
+      isAccessibleForFree: true,
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
+      author: { '@type': 'Person', name: 'Eric Tan', url: 'https://github.com/erict16' },
+    },
+    {
+      '@type': 'FAQPage',
+      mainEntity: zh.faqs.map((item) => ({
+        '@type': 'Question',
+        name: item.q,
+        acceptedAnswer: { '@type': 'Answer', text: item.aHtml.replace(/<[^>]+>/g, '') },
+      })),
+    },
+  ],
+};
+---
+
+<!DOCTYPE html>
+<html lang={zh.langAttr}>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#060a13" />
+  <meta name="color-scheme" content="dark" />
+  <title>{zh.title}</title>
+  <meta name="description" content={zh.description} />
+  <meta name="keywords" content="DWG 翻译, DXF 翻译, CAD 图纸翻译, DWG translator, DXF translator, AutoCAD translation, MCP, AI Skill" />
+  <meta name="author" content="Eric Tan" />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="https://erict16.github.io/tuyi/" />
+  <meta property="og:title" content="图译 Tuyi：DWG / DXF 图纸翻译引擎" />
+  <meta property="og:description" content="把图纸上的字译成任何语言，写回图纸，另存一份。原图不动，不用装 AutoCAD。一句 Prompt 交给 AI 助手安装并运行。" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://erict16.github.io/tuyi/" />
+  <meta property="og:site_name" content="图译 Tuyi" />
+  <meta property="og:image" content="https://erict16.github.io/tuyi/shots/og.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="图译 Tuyi：DWG / DXF 图纸翻译引擎" />
+  <meta name="twitter:description" content="把图纸上的字译成任何语言，写回图纸，另存一份。原图不动，不用装 AutoCAD。" />
+  <meta name="twitter:image" content="https://erict16.github.io/tuyi/shots/og.png" />
+  <link rel="icon" href={`${base}/shots/mark.png`} type="image/png" />
+  <link rel="apple-touch-icon" href={`${base}/shots/apple-touch-icon.png`} />
+  <link rel="preconnect" href="https://api.github.com" />
+  <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+</head>
+<body>
+  <a class="skip" href="#install" data-t="skip">{zh.skip}</a>
+
+  <header class="nav">
+    <div class="wrap">
+      <a class="brand" href="./" translate="no" data-t="brand">{zh.brand}</a>
+      <nav class="nav-links" aria-label="Main">
+        <a class="hide-sm" href="#how" data-t="navHow">{zh.navHow}</a>
+        <a class="hide-sm" href="#ai" data-t="navAi">{zh.navAi}</a>
+        <a class="hide-sm" href="#faq" data-t="navFaq">{zh.navFaq}</a>
+        <button class="lang-toggle" type="button" data-toggle-lang data-t="langSwitch">{zh.langSwitch}</button>
+        <a class="gh" href="https://github.com/erict16/tuyi" aria-label="GitHub">
+          <span>GitHub</span>
+          <b data-stars></b>
+        </a>
+        <a class="btn primary small" href="#install" data-t="navInstall">{zh.navInstall}</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero">
+      <div class="wrap">
+        <p class="eyebrow"><b data-t="eyebrowBadge">{zh.eyebrowBadge}</b><span translate="no" data-t="eyebrowText">{zh.eyebrowText}</span></p>
+        <h1 data-h="heroTitleHtml" set:html={zh.heroTitleHtml} />
+        <p class="lead" data-t="heroLead">{zh.heroLead}</p>
+        <div class="cta">
+          <a class="btn primary" href="#install" data-t="heroCtaPrimary">{zh.heroCtaPrimary}</a>
+          <a class="btn" href="https://github.com/erict16/tuyi" data-t="heroCtaSecondary">{zh.heroCtaSecondary}</a>
+        </div>
+        <p class="cta-note"><span data-t="heroNotePrefix">{zh.heroNotePrefix}</span><span data-ver>v0.4.1</span></p>
+
+        <figure class="stage" data-stage>
+          <div class="stage-bar">
+            <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span class="file"><span class="prefix" data-prefix></span>floor_plan.dwg</span>
+            <span class="pair" aria-hidden="true"><span data-from>中文</span>→<b data-to>English</b></span>
+          </div>
+          <div class="sheet">
+            <svg class="plan" viewBox="0 0 960 560" role="img" aria-label="Live CAD floor plan translation preview"></svg>
+          </div>
+        </figure>
+        <div class="langs" role="group" aria-label="Switch drawing language">
+          <button type="button" data-lang="zh" aria-pressed="true">中文</button>
+          <button type="button" data-lang="en" lang="en" aria-pressed="false">English</button>
+          <button type="button" data-lang="ja" lang="ja" aria-pressed="false">日本語</button>
+          <button type="button" data-lang="ko" lang="ko" aria-pressed="false">한국어</button>
+          <button type="button" data-lang="es" lang="es" aria-pressed="false">Español</button>
+          <button type="button" data-lang="fr" lang="fr" aria-pressed="false">Français</button>
+          <button type="button" data-lang="de" lang="de" aria-pressed="false">Deutsch</button>
+          <button type="button" data-lang="ru" lang="ru" aria-pressed="false">Русский</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="section tint">
+      <div class="wrap center">
+        <p class="kicker" data-reveal data-t="chipsKicker">{zh.chipsKicker}</p>
+        <h2 class="h2" data-reveal style="--d: 80ms" data-t="chipsTitle">{zh.chipsTitle}</h2>
+        <p class="sub" data-reveal style="--d: 160ms" data-t="chipsSub">{zh.chipsSub}</p>
+        <ul class="chips" data-reveal style="--d: 240ms">
+          {zh.chipsHtml.map((chip, i) => (
+            <li data-h={`chipsHtml.${i}`} set:html={chip} />
+          ))}
+        </ul>
+      </div>
+    </section>
+
+    <section id="how" class="section">
+      <div class="wrap center">
+        <p class="kicker" data-reveal data-t="howKicker">{zh.howKicker}</p>
+        <h2 class="h2" data-reveal style="--d: 80ms" data-t="howTitle">{zh.howTitle}</h2>
+        <ol class="steps">
+          {zh.steps.map((step, i) => (
+            <li class="step" data-reveal style={i ? `--d: ${i * 90}ms` : undefined}>
+              <h3 data-t={`steps.${i}.title`}>{step.title}</h3>
+              <p data-t={`steps.${i}.body`}>{step.body}</p>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
+
+    <section class="section tint">
+      <div class="wrap">
+        <div class="center">
+          <p class="kicker" data-reveal data-t="featKicker">{zh.featKicker}</p>
+          <h2 class="h2" data-reveal style="--d: 80ms" data-t="featTitle">{zh.featTitle}</h2>
+        </div>
+        <ul class="features">
+          <li class="feature wide" data-reveal>
+            <h3 data-t="feat1Title">{zh.feat1Title}</h3>
+            <p data-t="feat1Body">{zh.feat1Body}</p>
+            <ul class="engines">
+              {zh.feat1Engines.map((eng, i) => (
+                <li data-t={`feat1Engines.${i}`}>{eng}</li>
+              ))}
+            </ul>
+          </li>
+          <li class="feature wide" data-reveal style="--d: 90ms">
+            <h3 data-t="feat2Title">{zh.feat2Title}</h3>
+            <p data-t="feat2Body">{zh.feat2Body}</p>
+          </li>
+          <li class="feature" data-reveal>
+            <h3 data-t="feat3Title">{zh.feat3Title}</h3>
+            <p data-t="feat3Body">{zh.feat3Body}</p>
+          </li>
+          <li class="feature" data-reveal style="--d: 90ms">
+            <h3 data-t="feat4Title">{zh.feat4Title}</h3>
+            <p data-h="feat4BodyHtml" set:html={zh.feat4BodyHtml} />
+          </li>
+          <li class="feature" data-reveal style="--d: 180ms">
+            <h3 data-t="feat5Title">{zh.feat5Title}</h3>
+            <p data-h="feat5BodyHtml" set:html={zh.feat5BodyHtml} />
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="ai" class="section">
+      <div class="wrap ai">
+        <div>
+          <p class="kicker" data-reveal data-t="aiKicker">{zh.aiKicker}</p>
+          <h2 class="h2" data-reveal style="--d: 80ms" data-t="aiTitle">{zh.aiTitle}</h2>
+          <p class="sub" data-reveal style="--d: 160ms" data-t="aiSub">{zh.aiSub}</p>
+          <div class="prompt" data-reveal style="--d: 240ms">
+            <p id="ai-prompt" data-t="aiPrompt">{zh.aiPrompt}</p>
+            <button class="copy" type="button" data-copy="ai-prompt" data-t="copy">{zh.copy}</button>
+          </div>
+          <ul class="agents" data-reveal style="--d: 300ms" aria-label="Compatible agents">
+            <li>Claude Code</li><li>Codex</li><li>Cursor</li><li>Antigravity</li><li>WorkBuddy</li><li>ChatGPT</li>
+          </ul>
+        </div>
+        <div class="term" data-reveal style="--d: 120ms" data-term>
+          <div class="term-bar" aria-hidden="true"><i></i><i></i><i></i></div>
+          <pre aria-label="CLI example"></pre>
+        </div>
+      </div>
+    </section>
+
+    <section id="install" class="section tint">
+      <div class="wrap center">
+        <p class="kicker" data-reveal data-t="installKicker">{zh.installKicker}</p>
+        <h2 class="h2" data-reveal style="--d: 80ms" data-t="installTitle">{zh.installTitle}</h2>
+        <p class="sub" data-reveal style="--d: 160ms"><span data-ver>v0.4.1</span><span data-t="installSubSuffix">{zh.installSubSuffix}</span></p>
+        <div class="dl">
+          <article class="dl-card current" data-reveal>
+            <h3 data-t="installCard1Title">{zh.installCard1Title}</h3>
+            <p data-t="installCard1Desc">{zh.installCard1Desc}</p>
+            <div class="prompt">
+              <p id="install-prompt" data-t="installPrompt">{zh.installPrompt}</p>
+              <button class="copy" type="button" data-copy="install-prompt" data-t="copy">{zh.copy}</button>
+            </div>
+            <small data-t="installCard1Small">{zh.installCard1Small}</small>
+          </article>
+          <article class="dl-card" data-reveal style="--d: 90ms">
+            <h3 data-t="installCard2Title">{zh.installCard2Title}</h3>
+            <p data-t="installCard2Desc">{zh.installCard2Desc}</p>
+            <div class="prompt">
+              <pre id="install-cmd" data-t="installCmd">{zh.installCmd}</pre>
+              <button class="copy" type="button" data-copy="install-cmd" data-t="copy">{zh.copy}</button>
+            </div>
+            <small data-h="installCard2SmallHtml" set:html={zh.installCard2SmallHtml} />
+          </article>
+        </div>
+        <p class="dl-foot" data-h="installFootHtml" set:html={zh.installFootHtml} />
+      </div>
+    </section>
+
+    <section id="faq" class="section">
+      <div class="wrap">
+        <div class="center">
+          <p class="kicker" data-reveal data-t="faqKicker">{zh.faqKicker}</p>
+          <h2 class="h2" data-reveal style="--d: 80ms" data-t="faqTitle">{zh.faqTitle}</h2>
+        </div>
+        <div class="faq" data-reveal style="--d: 160ms">
+          {zh.faqs.map((item, i) => (
+            <details>
+              <summary data-t={`faqs.${i}.q`}>{item.q}</summary>
+              <p data-h={`faqs.${i}.aHtml`} set:html={item.aHtml} />
+            </details>
+          ))}
+        </div>
+      </div>
+    </section>
+
+    <section class="closing">
+      <div class="wrap">
+        <h2 class="h2" data-reveal data-t="closingTitle">{zh.closingTitle}</h2>
+        <div class="cta" data-reveal style="--d: 100ms">
+          <a class="btn primary" href="#install" data-t="closingPrimary">{zh.closingPrimary}</a>
+          <a class="btn" href="https://github.com/erict16/tuyi" data-t="closingSecondary">{zh.closingSecondary}</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap">
+      <span translate="no" data-h="footerCreditHtml" set:html={zh.footerCreditHtml} />
+      <nav aria-label="Footer">
+        <a href="https://pypi.org/project/tuyi/">PyPI</a>
+        <a href="https://github.com/erict16/tuyi/releases" data-t="footerReleases">{zh.footerReleases}</a>
+        <a href="https://github.com/erict16/tuyi/issues" data-t="footerIssues">{zh.footerIssues}</a>
+        <button class="lang-toggle" type="button" data-toggle-lang data-t="langSwitch">{zh.langSwitch}</button>
+      </nav>
+    </div>
+  </footer>
+
+  <script define:vars={{ CONTENT }}>
+    window.__TUYI_CONTENT__ = CONTENT;
+  </script>
+  <script>
+    import '../scripts/site.js';
+  </script>
+</body>
+</html>

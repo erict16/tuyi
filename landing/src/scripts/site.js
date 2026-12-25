@@ -1,8 +1,46 @@
-// Tuyi landing: the live drawing, scroll reveal, copy, terminal, downloads.
+// Tuyi Astro landing: live blueprint drawing, single-page zh/en toggle, scroll reveal, copy, terminal, stars.
 (() => {
-  const T = window.TUYI_TEXT || {};
+  const CONTENT = window.__TUYI_CONTENT__ || {};
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
   const SVG = 'http://www.w3.org/2000/svg';
+
+  let uiLang = 'zh';
+  let termVersion = 0;
+
+  const pick = (obj, path) =>
+    path.split('.').reduce((acc, part) => (acc == null ? undefined : acc[part]), obj);
+
+  // ---------- single-page zh / en toggle (zero URL suffix) ----------
+  function applyLang(lang, persist = true) {
+    const dict = CONTENT[lang];
+    if (!dict) return;
+    uiLang = lang;
+    document.documentElement.lang = dict.langAttr;
+    document.title = dict.title;
+    const desc = document.querySelector('meta[name="description"]');
+    if (desc) desc.setAttribute('content', dict.description);
+    document.querySelectorAll('[data-t]').forEach((el) => {
+      const val = pick(dict, el.dataset.t);
+      if (typeof val === 'string') el.textContent = val;
+    });
+    document.querySelectorAll('[data-h]').forEach((el) => {
+      const val = pick(dict, el.dataset.h);
+      if (typeof val === 'string') el.innerHTML = val;
+    });
+    if (persist) {
+      try {
+        localStorage.setItem('tuyi-lang', lang);
+      } catch (_) {}
+    }
+    termVersion++;
+    restartTerminal();
+  }
+
+  document.querySelectorAll('[data-toggle-lang]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      applyLang(uiLang === 'zh' ? 'en' : 'zh', true);
+    });
+  });
 
   // ---------- the live drawing ----------
   const NAMES = {
@@ -24,7 +62,6 @@
     zh: '图纸译文字线墙板室门窗柜电地面层框梁柱轴',
   };
 
-  // [class, x, y, anchor, words by language]
   const LABELS = [
     ['room', 270, 252, 'middle', {
       zh: '会议室', en: 'Meeting room', es: 'Sala de reuniones', fr: 'Salle de réunion',
@@ -138,11 +175,12 @@
     });
 
     let current = 'zh';
-    let next = 'en';
     let running = false;
     let pending = '';
     let touched = 0;
     let holdTimer = 0;
+    let visible = false;
+    let started = false;
 
     const noiseFor = (lang) =>
       lang === 'ru' ? NOISE.ru : lang === 'ja' ? NOISE.ja : lang === 'ko' ? NOISE.ko : lang === 'zh' ? NOISE.zh : NOISE.latin;
@@ -195,7 +233,6 @@
         pending = target;
         return;
       }
-      next = target;
       const from = current;
       paintHud(from, target, false);
       if (reduce.matches) {
@@ -268,8 +305,6 @@
       });
     });
 
-    let visible = false;
-    let started = false;
     new IntersectionObserver(
       ([entry]) => {
         visible = entry.isIntersecting;
@@ -316,16 +351,16 @@
 
   // ---------- copy ----------
   document.querySelectorAll('[data-copy]').forEach((button) => {
-    const label = button.textContent;
     button.addEventListener('click', async () => {
       const source = document.getElementById(button.dataset.copy);
+      const dict = CONTENT[uiLang] || {};
       try {
         await navigator.clipboard.writeText((source?.textContent || '').trim());
         button.dataset.copied = 'true';
-        button.textContent = T.copied || 'Copied';
+        button.textContent = dict.copied || 'Copied';
         setTimeout(() => {
           button.dataset.copied = 'false';
-          button.textContent = label;
+          button.textContent = (CONTENT[uiLang] || {}).copy || 'Copy';
         }, 1600);
       } catch (_) {}
     });
@@ -333,56 +368,78 @@
 
   // ---------- terminal ----------
   const term = document.querySelector('[data-term]');
-  if (term) {
-    const lines = JSON.parse(term.dataset.term);
-    const out = term.querySelector('pre');
-    const esc = (s) => s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
-    const render = (done, typing) => {
-      out.innerHTML =
-        done
-          .map(([kind, text]) =>
-            kind === 'cmd'
-              ? `<span class="p">$</span> <span class="k">${esc(text)}</span>`
-              : `<span class="${kind}">${esc(text)}</span>`,
-          )
-          .join('\n') +
-        (typing !== undefined
-          ? `${done.length ? '\n' : ''}<span class="p">$</span> <span class="k">${esc(typing)}</span><span class="caret"></span>`
-          : '');
-    };
-    const play = async () => {
-      if (reduce.matches) {
-        render(lines);
-        return;
-      }
-      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-      for (;;) {
-        const done = [];
-        for (const [kind, text] of lines) {
-          if (kind === 'cmd') {
-            for (let i = 0; i <= text.length; i += 2) {
-              render(done, text.slice(0, i));
-              await sleep(18);
-            }
-            await sleep(380);
-          } else {
-            await sleep(kind === 'c' ? 120 : 260);
-          }
-          done.push([kind, text]);
-          render(done);
-        }
-        render(done, '');
-        await sleep(7000);
-      }
-    };
-    let begun = false;
-    new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting && !begun) {
-        begun = true;
-        play();
-      }
-    }, { threshold: 0.4 }).observe(term);
+  let termVisible = false;
+
+  const esc = (s) => s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
+
+  function renderTerm(out, done, typing) {
+    out.innerHTML =
+      done
+        .map(([kind, text]) =>
+          kind === 'cmd'
+            ? `<span class="p">$</span> <span class="k">${esc(text)}</span>`
+            : `<span class="${kind}">${esc(text)}</span>`,
+        )
+        .join('\n') +
+      (typing !== undefined
+        ? `${done.length ? '\n' : ''}<span class="p">$</span> <span class="k">${esc(typing)}</span><span class="caret"></span>`
+        : '');
   }
+
+  async function playTerm(version) {
+    if (!term) return;
+    const out = term.querySelector('pre');
+    const lines = (CONTENT[uiLang] && CONTENT[uiLang].termLines) || [];
+    if (reduce.matches) {
+      renderTerm(out, lines);
+      return;
+    }
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    while (version === termVersion) {
+      const done = [];
+      for (const [kind, text] of lines) {
+        if (version !== termVersion) return;
+        if (kind === 'cmd') {
+          for (let i = 0; i <= text.length; i += 2) {
+            if (version !== termVersion) return;
+            renderTerm(out, done, text.slice(0, i));
+            await sleep(18);
+          }
+          await sleep(380);
+        } else {
+          await sleep(kind === 'c' ? 120 : 260);
+        }
+        done.push([kind, text]);
+        renderTerm(out, done);
+      }
+      renderTerm(out, done, '');
+      await sleep(7000);
+    }
+  }
+
+  function restartTerminal() {
+    if (termVisible) playTerm(termVersion);
+  }
+
+  if (term) {
+    new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting && !termVisible) {
+          termVisible = true;
+          playTerm(termVersion);
+        }
+      },
+      { threshold: 0.4 },
+    ).observe(term);
+  }
+
+  // Restore saved preference (or ?lang=en)
+  try {
+    const param = new URLSearchParams(window.location.search).get('lang');
+    const saved = localStorage.getItem('tuyi-lang');
+    const initial = param === 'en' || param === 'zh' ? param : saved === 'en' ? 'en' : 'zh';
+    if (initial !== 'zh') applyLang(initial, false);
+  } catch (_) {}
 
   // ---------- release version & stars ----------
   (async () => {

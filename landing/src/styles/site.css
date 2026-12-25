@@ -166,6 +166,22 @@ ol {
   height: 18px;
 }
 
+.nav-links .lang-toggle,
+.footer .lang-toggle {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  transition: color 0.2s;
+}
+
+.nav-links .lang-toggle:hover,
+.footer .lang-toggle:hover {
+  color: var(--ink);
+}
+
 .gh b {
   display: none;
   min-width: 2ch;

@@ -13,3 +13,6 @@ cad_translator_config.json
 .DS_Store
 ODAFileConverter/
 ODAFileConverter.app/
+landing/node_modules/
+landing/dist/
+landing/.astro/

@@ -24,8 +24,7 @@
 
 ## Links
 
-- Home (中文): https://erict16.github.io/tuyi/
-- Home (English): https://erict16.github.io/tuyi/en.html
+- Home: https://erict16.github.io/tuyi/
 - PyPI: https://pypi.org/project/tuyi/
 - Source: https://github.com/erict16/tuyi
 - Releases: https://github.com/erict16/tuyi/releases/latest
